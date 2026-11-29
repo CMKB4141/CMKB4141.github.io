@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Halfsies · Meet in the middle</title>
+<meta name="description" content="Add everyone's address, find the fair middle, and pick the restaurant that's easiest for the whole group to drive to.">
+<meta name="theme-color" content="#ff4d6d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Halfsies">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff4d6d'/%3E%3Cpath d='M32 46s-13-8-13-17a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 9-13 17-13 17z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful, warm, friends-y. IDEA a party invitation that finds the venue. PICTURE the live map with friends' pins arcing to a heart.
+   COLOUR white/night grape, hot pink lead, grape support, sunshine accent. TYPE Fredoka titles + Nunito body. LAYOUT full-bleed map, bottom sheet (side panel on desktop). */
+:root{--bg:#fff;--ink:#1b1340;--muted:#6b6488;--line:#ece8f6;--soft:#f6f3ff;--pink:#ff4d6d;--grape:#5b3cc4;--sun:#ffc93c;--shadow:0 12px 40px rgba(40,20,90,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#18132e;--ink:#f4f1ff;--muted:#a8a1c8;--line:#2e2750;--soft:#221c40;--shadow:0 12px 40px rgba(0,0,0,.5)}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#map{position:fixed;inset:0;background:var(--soft)}
+.leaflet-control-attribution{font-size:10px}
+#map.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.7)}
+/* top bar */
+.topbar{position:fixed;z-index:500;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.brand,.invite{pointer-events:auto;background:var(--bg);box-shadow:var(--shadow);border-radius:999px;display:flex;align-items:center;gap:8px;padding:8px 16px 8px 10px;min-height:44px}
+.brand b{font:700 22px Fredoka,sans-serif;letter-spacing:.2px}
+.brand .logo{width:30px;height:30px}
+.invite{padding:8px 16px;font-weight:800;font-size:14px;color:var(--grape)}
+/* sheet */
+.sheet{position:fixed;z-index:600;left:0;right:0;bottom:0;background:var(--bg);border-radius:26px 26px 0 0;box-shadow:var(--shadow);max-height:60vh;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.9,.3,1.2);padding-bottom:env(safe-area-inset-bottom)}
+.sheet.collapsed{transform:translateY(calc(100% - 118px))}
+.grab{width:100%;padding:10px 0 4px;display:flex;justify-content:center;min-height:28px}
+.grab span{width:44px;height:5px;border-radius:9px;background:var(--line)}
+.body{overflow:auto;padding:4px 20px 20px;overscroll-behavior:contain}
+@media(min-width:900px){.sheet{left:16px;right:auto;top:84px;bottom:16px;width:400px;max-height:none;border-radius:26px}.sheet.collapsed{transform:none}.grab{display:none}.body{padding-top:20px}}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.head h2{font-size:26px}
+.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+/* people */
+.people{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.person{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--soft);animation:pop .4s cubic-bezier(.2,.9,.3,1.4)}
+.av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 16px Fredoka,sans-serif;box-shadow:0 0 0 3px var(--bg)}
+.pinfo{flex:1}
+.pinfo b{display:block;font-weight:800}
+.pinfo small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
+.x:hover{background:var(--line)}
+.add{display:grid;gap:8px;position:relative}
+.row{display:flex;gap:8px}
+.field{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:10px 14px;font-size:16px}
+.field:focus{border-color:var(--grape);outline:0}
+.icon-btn{flex:none;width:48px;height:48px;border-radius:14px;border:2px solid var(--line);display:grid;place-items:center;color:var(--grape)}
+.sugg{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:6px;background:var(--bg);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;list-style:none;padding:6px;margin-inline:0}
+.sugg:empty{display:none}
+.sugg li button{width:100%;text-align:left;padding:10px 12px;border-radius:12px;min-height:44px;font-size:15px}
+.sugg li button:hover,.sugg li button:focus{background:var(--soft)}
+.sugg small{color:var(--muted);display:block;font-size:13px}
+.cta{width:100%;min-height:56px;border-radius:18px;background:var(--pink);color:#fff;font:600 20px Fredoka,sans-serif;margin-top:14px;box-shadow:0 8px 20px rgba(255,77,109,.35);transition:transform .15s}
+.cta:active{transform:scale(.97)}
+.cta:disabled{background:var(--line);color:var(--muted);box-shadow:none}
+.ghost{min-height:44px;padding:8px 14px;border-radius:999px;font-weight:800;color:var(--grape);background:var(--soft)}
+.empty{text-align:center;color:var(--muted);padding:6px 0 14px;font-size:15px}
+.note{color:var(--muted);font-size:13px;margin:14px 0 0;text-align:center}
+/* results */
+.mode{display:flex;background:var(--soft);border-radius:999px;padding:4px;margin:0 0 12px}
+.mode button{flex:1;min-height:40px;border-radius:999px;font-weight:800;font-size:14px;color:var(--muted)}
+.mode button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 2px 8px rgba(40,20,90,.12)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:38px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--grape);border-color:var(--grape);color:#fff}
+.chip i{font-style:normal;opacity:.6;margin-left:4px}
+.rlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rest{width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:12px;border-radius:18px;border:2px solid var(--line);background:var(--bg);animation:pop .35s both}
+.rest:hover{border-color:var(--grape)}
+.rank{flex:none;width:34px;height:34px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font:700 16px Fredoka,sans-serif;color:var(--grape)}
+.rest.top .rank{background:var(--sun);color:#3a2a00}
+.rmeta{flex:1}
+.rmeta b{display:block;font-weight:800;line-height:1.25}
+.rmeta small{color:var(--muted);font-size:13px}
+.rtime{flex:none;text-align:right;font-weight:800;white-space:nowrap}
+.rtime small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+.badge{display:inline-block;background:var(--sun);color:#3a2a00;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.loading{display:flex;align-items:center;gap:12px;color:var(--muted);padding:18px 4px}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--pink);animation:bounce 1s infinite}.dots i:nth-child(2){background:var(--grape);animation-delay:.15s}.dots i:nth-child(3){background:var(--sun);animation-delay:.3s}
+/* detail */
+.back{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:800;color:var(--grape);margin-bottom:4px}
+.dinfo{color:var(--muted);font-size:14px;margin:6px 0 14px}
+.dinfo a{color:var(--grape);font-weight:700}
+.eta{display:grid;gap:12px;margin:0 0 6px;padding:0;list-style:none}
+.eta li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.bar{grid-column:2/4;height:10px;border-radius:9px;background:var(--soft);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:9px;transition:width .8s cubic-bezier(.2,.9,.3,1)}
+.eta .av{grid-row:1/3}
+.eta b{font-weight:800}
+.eta .t{font-weight:800;white-space:nowrap}
+.go{grid-column:2/4;display:flex;gap:12px;font-size:13px;font-weight:700}
+.go a{color:var(--grape)}
+.fair{background:var(--soft);border-radius:16px;padding:12px 14px;margin:14px 0 0;font-size:14px}
+.fair b{color:var(--pink)}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+/* map markers */
+.pin{width:44px;height:44px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,0,0,.3);border:3px solid #fff;animation:drop .6s cubic-bezier(.2,.9,.3,1.5) both}
+.pin span{transform:rotate(45deg);color:#fff;font:700 17px Fredoka,sans-serif}
+.dot{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.mid{position:relative;width:60px;height:60px;display:grid;place-items:center;animation:popbig .7s cubic-bezier(.2,.9,.3,1.6) both}
+.mid svg{width:46px;height:46px;filter:drop-shadow(0 6px 10px rgba(255,77,109,.5));position:relative}
+.ring{position:absolute;inset:0;border-radius:50%;border:3px solid var(--pink);animation:ring 2s ease-out infinite}
+.ring.r2{animation-delay:1s}
+.rpin{width:28px;height:28px;border-radius:50%;background:#fff;color:var(--grape);border:2.5px solid var(--grape);display:grid;place-items:center;font:700 13px Fredoka,sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.25);animation:pop .4s cubic-bezier(.2,.9,.3,1.5) both}
+.rpin.top{background:var(--sun);border-color:#e0a800;color:#3a2a00}
+.rpin.sel{background:var(--pink);border-color:#fff;color:#fff;transform:scale(1.35)}
+.leaflet-div-icon{background:none;border:0}
+#fx{position:fixed;inset:0;z-index:550;pointer-events:none}
+.toast{position:fixed;z-index:900;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 60px);transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.math{margin:14px 0 0;border:2px solid var(--line);border-radius:18px;padding:0 14px;font-size:14px}
+.math summary{min-height:48px;display:flex;align-items:center;font:600 17px Fredoka,sans-serif;cursor:pointer;color:var(--grape)}
+.math h3{font-size:15px;margin:12px 0 4px}
+.math p{margin:4px 0 8px;color:var(--muted)}
+.formula{background:var(--soft);border-radius:12px;padding:10px 12px;font-weight:700;margin:6px 0 10px;overflow-x:auto}
+.mt{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 12px}
+.mt th{text-align:left;color:var(--muted);font-weight:700;padding:4px 6px 4px 0;border-bottom:2px solid var(--line)}
+.mt td{padding:6px 6px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.mt td:first-child{white-space:normal}
+.mt .n{text-align:right}
+.mt tr.win td{font-weight:800;color:var(--pink)}
+.banner{position:fixed;z-index:700;left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 58px);background:#3a2a00;color:#ffe7a3;border-radius:16px;padding:12px 14px;font-size:14px;box-shadow:var(--shadow);display:none}
+.banner b{color:#fff}
+.banner.on{display:block}
+@media(min-width:900px){.banner{left:432px;right:16px}}
+.leaflet-tooltip.lbl{font:700 13px Nunito,sans-serif;border-radius:10px;border:0;box-shadow:0 4px 12px rgba(0,0,0,.25);padding:4px 10px}
+.leaflet-tooltip.lbl.midl{background:#ff4d6d;color:#fff}
+.leaflet-tooltip.lbl.midl:before{border-top-color:#ff4d6d}
+@keyframes drop{0%{transform:translateY(-60px) rotate(-45deg);opacity:0}100%{transform:rotate(-45deg);opacity:1}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes popbig{0%{transform:scale(0) rotate(-30deg)}100%{transform:none}}
+@keyframes ring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+<canvas id="fx"></canvas>
+
+<header class="topbar">
+  <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#ff4d6d"/><path d="M32 46s-13-8-13-17a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 9-13 17-13 17z" fill="#fff"/></svg><b>Halfsies</b></div>
+  <button class="invite" id="invite" type="button">Invite link</button>
+</header>
+
+<section class="sheet" id="sheet" aria-live="polite">
+  <button class="grab" id="grab" type="button" aria-label="Expand or collapse panel"><span></span></button>
+  <div class="body" id="body"></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+<div class="banner" id="banner" role="alert"><b>Live map data is blocked here.</b> This preview can't load streets or restaurants. Open Halfsies from its website (or in Safari/Chrome) and it all loads.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+{
+const COLORS=['#ff4d6d','#5b3cc4','#00a6a6','#ff9f1c','#2d7ff9','#d14fe0','#22b573','#f25f5c','#8a5a2b','#1b9aaa'];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DARK=matchMedia('(prefers-color-scheme: dark)').matches;
+const OSRM='https://router.project-osrm.org';
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const S={people:[],mode:'avg',mid:null,midName:'',rests:[],cuisine:'all',sel:null,view:'people',loading:false,run:0};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fetchT=(u,o={},ms=12000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))};
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+const initials=n=>(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const toRad=d=>d*Math.PI/180,toDeg=r=>r*180/Math.PI;
+const km=(a,b)=>{const R=6371,dLa=toRad(b[0]-a[0]),dLo=toRad(b[1]-a[1]);const h=Math.sin(dLa/2)**2+Math.cos(toRad(a[0]))*Math.cos(toRad(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const mi=k=>{const m=k*0.621371;return (m<10?m.toFixed(1):Math.round(m))+' mi'};
+const fmt=s=>{if(s==null)return '—';const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+'m'};
+let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
+
+/* ---------- storage + share link ---------- */
+function save(){try{localStorage.setItem('halfsies.people',JSON.stringify(S.people))}catch(e){}}
+function load(){
+  const h=location.hash;
+  if(h.startsWith('#g=')){try{const arr=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(h.slice(3))))));if(Array.isArray(arr)){S.people=arr.filter(p=>p&&isFinite(p.lat)&&isFinite(p.lng)).map((p,i)=>({name:String(p.name||'Friend').slice(0,40),addr:String(p.addr||'').slice(0,200),lat:+p.lat,lng:+p.lng,c:COLORS[i%COLORS.length]}));history.replaceState(null,'',location.pathname);setTimeout(()=>toast('Group loaded from invite link'),400);save();return}}catch(e){}}
+  try{const arr=JSON.parse(localStorage.getItem('halfsies.people')||'[]');if(Array.isArray(arr))S.people=arr}catch(e){}
+}
+function inviteLink(){const data=S.people.map(p=>({name:p.name,addr:p.addr,lat:+p.lat.toFixed(5),lng:+p.lng.toFixed(5)}));return location.origin+location.pathname+'#g='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))))}
+async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('Couldn’t copy — long-press to copy instead')}}
+
+/* ---------- map ---------- */
+const map=L.map('map',{zoomControl:false,attributionControl:true,worldCopyJump:true}).setView([39.5,-98.35],4);
+const OSM_ATTR='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+let tileFails=0,tileOk=false,tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:OSM_ATTR}).addTo(map);
+if(DARK)$('map').classList.add('dark');
+const watchTiles=layer=>{layer.on('tileload',()=>{tileOk=true;$('banner').classList.remove('on')});layer.on('tileerror',()=>{if(tileOk)return;tileFails++;
+  if(tileFails===6&&layer===tiles){map.removeLayer(tiles);tiles=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:OSM_ATTR+' &copy; Esri'}).addTo(map);watchTiles(tiles)}
+  else if(tileFails>=12)blocked()})};
+watchTiles(tiles);
+function blocked(){$('banner').classList.add('on')}
+const peopleL=L.layerGroup().addTo(map),fxL=L.layerGroup().addTo(map),restL=L.layerGroup().addTo(map),routeL=L.layerGroup().addTo(map);
+const pinIcon=p=>L.divIcon({className:'',html:`<div class="pin" style="background:${p.c}"><span>${esc(initials(p.name))}</span></div>`,iconSize:[44,44],iconAnchor:[22,48]});
+const dotIcon=c=>L.divIcon({className:'',html:`<div class="dot" style="background:${c}"></div>`,iconSize:[16,16],iconAnchor:[8,8]});
+const midIcon=()=>L.divIcon({className:'',html:'<div class="mid"><span class="ring"></span><span class="ring r2"></span><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ff4d6d"/><path d="M32 46s-13-8-13-17a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 9-13 17-13 17z" fill="#fff"/></svg></div>',iconSize:[60,60],iconAnchor:[30,30]});
+const restIcon=(n,cls)=>L.divIcon({className:'',html:`<div class="rpin ${cls}">${n}</div>`,iconSize:[28,28],iconAnchor:[14,14]});
+function sheetPad(){const wide=innerWidth>=900;const h=$('sheet').getBoundingClientRect().height;return wide?{paddingTopLeft:[440,90],paddingBottomRight:[40,40]}:{paddingTopLeft:[30,80],paddingBottomRight:[30,Math.min(h,innerHeight*.6)+20]}}
+function drawPeople(){peopleL.clearLayers();S.people.forEach(p=>L.marker([p.lat,p.lng],{icon:pinIcon(p),title:p.name}).addTo(peopleL))}
+function fitPeople(extra=[]){const pts=S.people.map(p=>[p.lat,p.lng]).concat(extra);if(!pts.length)return;if(pts.length===1){map.flyTo(pts[0],12,{duration:RM?0:1});return}map.flyToBounds(pts,{...sheetPad(),maxZoom:14,duration:RM?0:1.1})}
+
+/* ---------- midpoint math ---------- */
+function centroid(pts){let x=0,y=0,z=0;pts.forEach(([la,lo])=>{const a=toRad(la),b=toRad(lo);x+=Math.cos(a)*Math.cos(b);y+=Math.cos(a)*Math.sin(b);z+=Math.sin(a)});x/=pts.length;y/=pts.length;z/=pts.length;return[toDeg(Math.atan2(z,Math.hypot(x,y))),toDeg(Math.atan2(y,x))]}
+function equalCenter(pts){ // smallest circle containing everyone: minimises the farthest person's distance
+  const [la0,lo0]=centroid(pts),k=Math.cos(toRad(la0));
+  const P=pts.map(([la,lo])=>[(lo-lo0)*k,la-la0]);let c=[0,0];
+  for(let i=1;i<1500;i++){let f=P[0],d=-1;P.forEach(p=>{const dd=(p[0]-c[0])**2+(p[1]-c[1])**2;if(dd>d){d=dd;f=p}});c=[c[0]+(f[0]-c[0])/(i+1),c[1]+(f[1]-c[1])/(i+1)]}
+  return[la0+c[1],lo0+c[0]/k]
+}
+const midpoint=()=>{const pts=S.people.map(p=>[p.lat,p.lng]);return S.mode==='avg'?centroid(pts):equalCenter(pts)};
+
+/* ---------- web services ---------- */
+async function geocode(q){
+  const near=S.people.length?`&lat=${S.people[S.people.length-1].lat}&lon=${S.people[S.people.length-1].lng}`:'';
+  try{const r=await fetchT('https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(q)+near);if(!r.ok)throw 0;const j=await r.json();
+    return j.features.map(f=>{const p=f.properties||{};const l1=[p.housenumber,p.street].filter(Boolean).join(' ')||p.name||'';const l2=[p.city||p.town||p.village||p.district||p.county,p.state,p.postcode,p.country].filter(Boolean).join(', ');return{main:l1||l2,sub:l1?l2:'',lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}})}
+  catch(e){const r=await fetchT('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+encodeURIComponent(q));const j=await r.json();return j.map(x=>{const [a,...b]=x.display_name.split(', ');return{main:a,sub:b.join(', '),lat:+x.lat,lng:+x.lon}})}
+}
+async function reverse(lat,lng,zoom=18){try{const r=await fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=${zoom}&lat=${lat}&lon=${lng}`);const j=await r.json();return j}catch(e){return null}}
+async function overpass(q){return Promise.any(OVERPASS.map(async u=>{const r=await fetchT(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}},20000);if(!r.ok)throw r.status;const j=await r.json();if(!j.elements)throw 0;return j}))}
+const nice=s=>s.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+async function findRestaurants(mid){
+  const spread=Math.max(...S.people.map(p=>km(mid,[p.lat,p.lng])));
+  let R=Math.round(Math.min(6000,Math.max(1500,spread*1000*.08))),out=[];
+  try{
+    for(let k=0;k<3;k++){
+      const q=`[out:json][timeout:15];nwr["amenity"="restaurant"]["name"](around:${R},${mid[0]},${mid[1]});out center tags 400;`;
+      const j=await overpass(q);
+      out=j.elements.map(e=>{const t=e.tags||{},lat=e.lat??e.center?.lat,lng=e.lon??e.center?.lon;const cu=(t.cuisine||'').split(/[;,]/)[0].trim();
+        return{id:e.type+e.id,name:t.name,lat,lng,t,cuisine:cu?nice(cu):'Other',d:km(mid,[lat,lng]),times:null}}).filter(r=>isFinite(r.lat));
+      if(out.length>=12)break;R*=3;
+    }
+    S.R=R;S.src='OpenStreetMap restaurant data (Overpass)';
+  }catch(e){ // backup source: Photon place search
+    const j=await (await fetchT(`https://photon.komoot.io/api/?q=restaurant&lat=${mid[0]}&lon=${mid[1]}&osm_tag=amenity:restaurant&limit=50`)).json();
+    out=j.features.map(f=>{const p=f.properties||{},lat=f.geometry.coordinates[1],lng=f.geometry.coordinates[0];
+      return{id:(p.osm_type||'n')+(p.osm_id||Math.random()),name:p.name||'Restaurant',lat,lng,t:{'addr:street':p.street,'addr:housenumber':p.housenumber,'addr:city':p.city},cuisine:'Other',d:km(mid,[lat,lng]),times:null}}).filter(r=>r.d<60);
+    S.R=Math.round(Math.max(...out.map(r=>r.d),1)*1000);S.src='OpenStreetMap place search (Photon backup)';
+  }
+  return out.sort((a,b)=>a.d-b.d);
+}
+async function ensureTimes(list){
+  const need=list.filter(r=>!r.times).slice(0,40);if(!need.length)return;
+  const P=S.people,coords=P.map(p=>`${p.lng},${p.lat}`).concat(need.map(r=>`${r.lng},${r.lat}`)).join(';');
+  const src=P.map((_,i)=>i).join(';'),dst=need.map((_,j)=>P.length+j).join(';');
+  try{const r=await fetchT(`${OSRM}/table/v1/driving/${coords}?sources=${src}&destinations=${dst}&annotations=duration`);const j=await r.json();if(j.code!=='Ok')throw 0;
+    need.forEach((x,j2)=>{x.times=P.map((_,i)=>j.durations[i][j2])})}
+  catch(e){need.forEach(x=>{x.times=P.map(p=>km([p.lat,p.lng],[x.lat,x.lng])*1.3/50*3600);x.est=true})}
+}
+function quality(t){return(t.website||t['contact:website']?1:0)+(t.opening_hours?1:0)+(t.cuisine?.5:0)+(t.phone||t['contact:phone']?.5:0)+(t['addr:street']?.5:0)}
+function parts(r){const v=r.times.map(s=>s??1e6),mx=Math.max(...v),mn=Math.min(...v),q=quality(r.t);return{mx,mn,sp:mx-mn,q,total:v.reduce((a,b)=>a+b,0),score:mx+.5*(mx-mn)-60*q}}
+function score(r){return r.times?parts(r).score:1e9+r.d}
+
+/* ---------- animation ---------- */
+function bez(a,b,bend){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],dx=b[1]-a[1],dy=b[0]-a[0];return[m[0]-dx*bend,m[1]+dy*bend]}
+function arc(a,b,color,dur,bend){
+  return new Promise(res=>{
+    const c=bez(a,b,bend),pt=t=>[(1-t)**2*a[0]+2*(1-t)*t*c[0]+t*t*b[0],(1-t)**2*a[1]+2*(1-t)*t*c[1]+t*t*b[1]];
+    const line=L.polyline([a],{color,weight:4,opacity:.9,dashArray:'1 10',lineCap:'round',interactive:false}).addTo(fxL);
+    const tip=L.marker(a,{icon:dotIcon(color),interactive:false}).addTo(fxL);
+    const done=()=>{const pts=[];for(let i=0;i<=40;i++)pts.push(pt(i/40));line.setLatLngs(pts);fxL.removeLayer(tip);res()};
+    if(RM){done();return}
+    const t0=performance.now();
+    const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-(1-k)**3,pts=[];for(let i=0;i<=40;i++)pts.push(pt(e*i/40));line.setLatLngs(pts);tip.setLatLng(pts[pts.length-1]);if(k<1)requestAnimationFrame(step);else done()};
+    requestAnimationFrame(step);
+  })
+}
+const cv=$('fx'),cx=cv.getContext('2d');
+function confetti(x,y){
+  if(RM)return;cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  const cols=['#ff4d6d','#5b3cc4','#ffc93c','#00a6a6','#2d7ff9','#fff'];
+  const ps=Array.from({length:90},()=>{const a=Math.random()*Math.PI*2,v=3+Math.random()*7;return{x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.4,s:5+Math.random()*6,c:cols[Math.floor(Math.random()*cols.length)],heart:Math.random()<.25}});
+  const t0=performance.now();
+  const step=now=>{const k=(now-t0)/1800;cx.clearRect(0,0,innerWidth,innerHeight);if(k>=1)return;
+    ps.forEach(p=>{p.vy+=.22;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.globalAlpha=1-k;cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;
+      if(p.heart){const s=p.s/6;cx.scale(s,s);cx.beginPath();cx.moveTo(0,3);cx.bezierCurveTo(-6,-2,-3,-7,0,-3);cx.bezierCurveTo(3,-7,6,-2,0,3);cx.fill()}else cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()});
+    requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+/* ---------- water flood along real roads ---------- */
+const floodR=L.canvas({padding:.6});
+async function osrmPaths(a,b,alt){
+  const j=await (await fetchT(`${OSRM}/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson&annotations=duration${alt?'&alternatives=2':''}`)).json();
+  if(j.code!=='Ok'||!j.routes.length)throw 0;
+  return j.routes.map(rt=>{const c=rt.geometry.coordinates.map(([lo,la])=>[la,lo]),d=(rt.legs[0]&&rt.legs[0].annotation&&rt.legs[0].annotation.duration)||[];const cum=[0];
+    for(let i=0;i<c.length-1;i++)cum.push(cum[i]+(d[i]??0));
+    if(!(cum[cum.length-1]>0))for(let i=0;i<c.length;i++)cum[i]=rt.duration*i/Math.max(1,c.length-1);
+    return{c,cum,dur:rt.duration,dist:rt.distance,main:false}});
+}
+async function pool(fns,n){const out=new Array(fns.length);let i=0;await Promise.all(Array.from({length:Math.min(n,fns.length)},async()=>{while(i<fns.length){const k=i++;try{out[k]=await fns[k]()}catch(e){out[k]=null}}}));return out}
+function offsetPt(a,b,t,side){const k=Math.cos(toRad(a[0])),dx=(b[1]-a[1])*k,dy=b[0]-a[0];return[a[0]+dy*t+dx*side,(a[1]*k+dx*t-dy*side)/k]}
+async function buildFlood(to,fan){
+  const fans=fan?[[.55,.28],[.55,-.28],[.3,.45],[.3,-.45],[.8,.15]]:[];
+  const jobs=[];S.people.forEach((p,i)=>{const a=[p.lat,p.lng];jobs.push({i,main:true,f:()=>osrmPaths(a,to,true)});fans.forEach(([t,sd])=>jobs.push({i,f:()=>osrmPaths(a,offsetPt(a,to,t,sd),false)}))});
+  const res=await pool(jobs.map(j=>j.f),6);
+  const groups=S.people.map(p=>({c:p.c,paths:[]}));let ok=0;
+  res.forEach((r,k)=>{if(!r)return;ok++;r.forEach((x,m)=>{x.main=!!jobs[k].main&&m===0;groups[jobs[k].i].paths.push(x)})});
+  return ok?groups:null;
+}
+function flood(groups,layer,ms){
+  const items=[];let maxT=1;
+  groups.forEach(g=>g.paths.forEach(p=>{const tot=p.cum[p.cum.length-1];if(tot>maxT)maxT=tot;const o={p,n:0,
+    glow:L.polyline([],{renderer:floodR,color:g.c,weight:p.main?18:12,opacity:.14,lineCap:'round',lineJoin:'round',interactive:false}).addTo(layer),
+    body:L.polyline([],{renderer:floodR,color:g.c,weight:p.main?6:3.5,opacity:p.main?.9:.65,lineCap:'round',lineJoin:'round',interactive:false}).addTo(layer),
+    core:L.polyline([],{renderer:floodR,color:'#fff',weight:p.main?2:1,opacity:.75,lineCap:'round',lineJoin:'round',interactive:false}).addTo(layer)};items.push(o)}));
+  const set=(o,pts)=>{o.glow.setLatLngs(pts);o.body.setLatLngs(pts);o.core.setLatLngs(pts)};
+  const settle=()=>{items.forEach(o=>set(o,o.p.c));const side=items.filter(o=>!o.p.main);if(RM){side.forEach(o=>{o.body.setStyle({opacity:.2});o.glow.setStyle({opacity:.04});o.core.setStyle({opacity:0})});return}
+    const t1=performance.now();const f=now=>{const k=Math.min(1,(now-t1)/900);side.forEach(o=>{o.body.setStyle({opacity:.65-.45*k});o.glow.setStyle({opacity:.14-.1*k});o.core.setStyle({opacity:.75*(1-k)})});if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+  if(RM){settle();return Promise.resolve()}
+  return new Promise(res=>{const t0=performance.now();
+    const step=now=>{const k=Math.min(1,(now-t0)/ms),T=maxT*k;
+      items.forEach(o=>{if(o.done)return;const c=o.p.c,cum=o.p.cum;let n=o.n;while(n<cum.length-1&&cum[n+1]<=T)n++;o.n=n;
+        if(n>=cum.length-1){set(o,c);o.done=1;return}
+        const sg=cum[n+1]-cum[n],q=sg>0?(T-cum[n])/sg:0,A=c[n],B=c[n+1],pts=c.slice(0,n+1);pts.push([A[0]+(B[0]-A[0])*q,A[1]+(B[1]-A[1])*q]);set(o,pts)});
+      if(k<1)requestAnimationFrame(step);else{settle();res()}};
+    requestAnimationFrame(step)});
+}
+
+/* ---------- the big moment ---------- */
+async function findSpot(){
+  if(S.people.length<2){toast('Add at least two people first');return}
+  const run=++S.run;
+  fxL.clearLayers();restL.clearLayers();routeL.clearLayers();S.sel=null;S.rests=[];S.cuisine='all';
+  const mid=midpoint();S.mid=mid;S.loading=true;S.midName='';
+  setView('results');
+  const restP=findRestaurants(mid).catch(()=>null);
+  reverse(mid[0],mid[1],14).then(j=>{if(run!==S.run||!j||!j.address)return;const a=j.address;S.midName=a.suburb||a.neighbourhood||a.city||a.town||a.village||a.county||'';render()});
+  drawPeople();fitPeople([mid]);
+  await sleep(700);if(run!==S.run)return;
+  S.phase='Mapping every street between you\u2026';render();
+  const groups=await buildFlood(mid,true);if(run!==S.run)return;
+  if(groups){S.phase='Flooding the streets toward the middle\u2026';render();await flood(groups,fxL,5200)}
+  else await Promise.all(S.people.map(async(p,i)=>{await sleep(i*170);return arc([p.lat,p.lng],mid,p.c,1500,i%2?.18:-.18)}));
+  if(run!==S.run)return;S.phase='';
+  const far=Math.max(...S.people.map(p=>km(mid,[p.lat,p.lng])));
+  L.circle(mid,{radius:far*1000,color:'#ff4d6d',weight:2,dashArray:'4 8',fillColor:'#ff4d6d',fillOpacity:.05,interactive:false}).addTo(fxL);
+  L.marker(mid,{icon:midIcon(),zIndexOffset:1000,interactive:false}).addTo(fxL)
+    .bindTooltip(`The middle · ${mid[0].toFixed(4)}, ${mid[1].toFixed(4)}`,{permanent:true,direction:'top',offset:[0,-26],className:'lbl midl'});
+  const sp=map.latLngToContainerPoint(mid);confetti(sp.x,sp.y);
+  if(navigator.vibrate)try{navigator.vibrate([15,40,15])}catch(e){}
+  const rests=await restP;if(run!==S.run)return;
+  if(!rests){blocked();S.loading=false;S.err='Couldn’t reach the restaurant finder. Check your connection and try again.';render();return}
+  S.err='';S.rests=rests;
+  await ensureTimes(rests);if(run!==S.run)return;
+  S.loading=false;render();
+  const top=sorted().slice(0,15);
+  fitPeople(top.map(r=>[r.lat,r.lng]).concat([mid]));
+}
+function sorted(){const list=S.cuisine==='all'?S.rests:S.rests.filter(r=>r.cuisine===S.cuisine);return list.slice().sort((a,b)=>score(a)-score(b))}
+function drawRests(list){restL.clearLayers();list.forEach((r,i)=>{const m=L.marker([r.lat,r.lng],{icon:restIcon(i+1,(i===0?'top ':'')+(S.sel===r?'sel':'')),title:r.name,zIndexOffset:S.sel===r?900:500-i});
+  if(S.sel===r||(!S.sel&&i===0))m.bindTooltip((S.sel===r?'Chosen: ':'Fairest: ')+esc(r.name),{permanent:true,direction:'right',offset:[16,0],className:'lbl'});m.on('click',()=>selectRest(r));m.addTo(restL)})}
+async function pickCuisine(c){S.cuisine=c;S.sel=null;routeL.clearLayers();const list=S.cuisine==='all'?S.rests:S.rests.filter(r=>r.cuisine===c);if(list.some(r=>!r.times)){S.loading=true;render();await ensureTimes(list.slice().sort((a,b)=>a.d-b.d));S.loading=false}render()}
+async function selectRest(r){
+  S.sel=r;setView('detail');routeL.clearLayers();
+  const groups=await Promise.all(S.people.map(async(p,i)=>{
+    try{const ps=await osrmPaths([p.lat,p.lng],[r.lat,r.lng],true);ps[0].main=true;r.times[i]=ps[0].dur;r.dist=r.dist||[];r.dist[i]=ps[0].dist;return{c:p.c,paths:ps}}
+    catch(e){return{c:p.c,paths:[{c:[[p.lat,p.lng],[r.lat,r.lng]],cum:[0,r.times[i]||600],main:true}]}}}));
+  if(S.sel!==r)return;r.est=false;render();
+  const all=[[r.lat,r.lng]];groups.forEach(g=>g.paths.forEach(x=>x.c.forEach(y=>all.push(y))));
+  map.flyToBounds(all,{...sheetPad(),maxZoom:15,duration:RM?0:.9});
+  await sleep(950);if(S.sel!==r)return;
+  flood(groups,routeL,3800);
+}
+
+/* ---------- show the math ---------- */
+const mn1=s=>(s/60).toFixed(1);
+function mathMiddle(){
+  if(!S.mid)return'';const m=S.mid,d=S.people.map(p=>km(m,[p.lat,p.lng]));
+  const how=S.mode==='avg'
+    ?`<p>Average of everyone's spot on the globe (so the Earth's curve is respected):</p><div class="formula">x = cos(lat)·cos(lng), y = cos(lat)·sin(lng), z = sin(lat)<br>average x, y, z → lat = atan2(z, √(x²+y²)), lng = atan2(y, x)</div>`
+    :`<p>Smallest circle that fits everyone. Start at the average, then 1,500 times nudge the center toward whoever is farthest away by 1/(step+1) of the gap. The farthest person ends up as close as possible.</p><div class="formula">c ← c + (farthest − c) / (i + 1), i = 1 … 1500</div>`;
+  return`<h3>1 · Finding the middle (${S.mode==='avg'?'Average':'Equal distance'})</h3>${how}
+  <table class="mt"><tr><th>Person</th><th class="n">Lat</th><th class="n">Lng</th><th class="n">To middle</th></tr>
+  ${S.people.map((p,i)=>`<tr><td>${esc(p.name)}</td><td class="n">${p.lat.toFixed(4)}</td><td class="n">${p.lng.toFixed(4)}</td><td class="n">${mi(d[i])}</td></tr>`).join('')}
+  <tr class="win"><td>Middle</td><td class="n">${m[0].toFixed(4)}</td><td class="n">${m[1].toFixed(4)}</td><td class="n">gap ${mi(Math.max(...d)-Math.min(...d))}</td></tr></table>`;
+}
+function mathRank(list){
+  const timed=S.rests.filter(r=>r.times).length,np=S.people.length;
+  return`<h3>2 · Finding restaurants</h3><p>Searched ${mi((S.R||0)/1000)} around the middle in ${esc(S.src||'OpenStreetMap')} and found ${S.rests.length}. Then got real road drive times from everyone to the ${timed} closest: ${np} × ${timed} = ${np*timed} drives in one batch from the OSRM road router.</p>
+  <h3>3 · Ranking them</h3><div class="formula">score = longest drive + ½ × (longest − shortest) − bonus<br>bonus = 1 min each for website and hours, ½ min each for cuisine, phone, address</div><p>Lowest score wins: nobody gets stuck with a long drive, and the drives stay even.</p>
+  <table class="mt"><tr><th>Restaurant</th><th class="n">Longest</th><th class="n">Gap</th><th class="n">Bonus</th><th class="n">Score</th></tr>
+  ${list.slice(0,6).map((r,i)=>{const p=parts(r);return`<tr class="${i?'':'win'}"><td>${i+1}. ${esc(r.name)}</td><td class="n">${mn1(p.mx)}</td><td class="n">${mn1(p.sp)}</td><td class="n">−${p.q}</td><td class="n">${mn1(p.score)}</td></tr>`}).join('')}</table>`;
+}
+function mathPick(r){
+  const p=parts(r),list=sorted().filter(x=>x.times),i=list.indexOf(r),o=i===0?list[1]:list[0];
+  const cmp=o?(i===0?`It beats #2, ${esc(o.name)}, by ${mn1(parts(o).score-p.score)} points.`:`The #1 pick, ${esc(o.name)}, scores ${mn1(p.score-parts(o).score)} points better.`):'';
+  return`<details class="math" open><summary>The math behind this pick</summary>
+  <p>Each route is the fastest road path from that person's address, found by the OSRM road router over OpenStreetMap streets (no live traffic).</p>
+  <table class="mt"><tr><th>Person</th><th class="n">Road</th><th class="n">Minutes</th></tr>
+  ${S.people.map((q,k)=>`<tr><td>${esc(q.name)}</td><td class="n">${r.dist&&r.dist[k]?mi(r.dist[k]/1000):'—'}</td><td class="n">${r.times[k]!=null?mn1(r.times[k]):'—'}</td></tr>`).join('')}
+  <tr class="win"><td>Whole group</td><td class="n">${r.dist?mi(r.dist.reduce((a,b)=>a+(b||0),0)/1000):'—'}</td><td class="n">${mn1(p.total)}</td></tr></table>
+  <div class="formula">${mn1(p.mx)} longest + ½ × ${mn1(p.sp)} gap − ${p.q} bonus = <span style="color:var(--pink)">${mn1(p.score)}</span></div>
+  <p>Ranked #${i+1} of ${list.length}${S.cuisine!=='all'?' '+esc(S.cuisine):''}. ${cmp}</p></details>`;
+}
+
+/* ---------- UI ---------- */
+function setView(v){S.view=v;$('sheet').classList.remove('collapsed');render()}
+const pinSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+const xSvg='<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function render(){
+  const b=$('body');
+  if(S.view==='people'){
+    const n=S.people.length;
+    b.innerHTML=`<div class="head"><div><h2>Who’s coming?</h2><p class="sub">${n?`${n} ${n===1?'person':'people'} · add everyone, you included`:'Add your address first, then your friends’'}</p></div></div>
+    ${n?`<ul class="people">${S.people.map((p,i)=>`<li class="person"><span class="av" style="background:${p.c}">${esc(initials(p.name))}</span><span class="pinfo"><b>${esc(p.name)}</b><small>${esc(p.addr)}</small></span><button class="x" data-del="${i}" aria-label="Remove ${esc(p.name)}">${xSvg}</button></li>`).join('')}</ul>`:`<p class="empty">Nobody yet. Start with you!</p>`}
+    <form class="add" id="addf" autocomplete="off">
+      <input class="field" id="nm" placeholder="${n?'Friend’s name':'Your name'}" maxlength="40" aria-label="Name">
+      <div class="row"><input class="field" id="ad" placeholder="Address, place or zip" aria-label="Address"><button class="icon-btn" type="button" id="loc" aria-label="Use my current location">${pinSvg}</button></div>
+      <ul class="sugg" id="sugg" role="listbox"></ul>
+    </form>
+    <button class="cta" id="go" ${n<2?'disabled':''}>${n<2?'Add 2+ people to meet up':'Find our spot'}</button>
+    ${n?`<p class="note"><button class="ghost" id="clear" type="button">Start a new group</button></p>`:`<p class="note"><button class="ghost" id="demo" type="button">Try a sample group</button></p>`}
+    <p class="note">Addresses stay on this device. Map data © OpenStreetMap.</p>`;
+    bindAdd();
+  }else if(S.view==='results'){
+    const counts={};S.rests.forEach(r=>counts[r.cuisine]=(counts[r.cuisine]||0)+1);
+    const cs=Object.entries(counts).sort((a,b)=>(a[0]==='Other')-(b[0]==='Other')||b[1]-a[1]).slice(0,16);
+    const list=sorted().filter(r=>r.times).slice(0,25);
+    if(!S.sel)drawRests(list);
+    const md=S.mid?S.people.map(p=>km(S.mid,[p.lat,p.lng])):[];
+    b.innerHTML=`<button class="back" id="edit" type="button">← Edit group</button>
+    <div class="head"><div><h2>${S.midName?'Meet near '+esc(S.midName):'Your middle spot'}</h2><p class="sub">${md.length?`Everyone is within ${mi(Math.max(...md))} of the heart, as the crow flies`:''}</p></div></div>
+    <div class="mode" role="group" aria-label="How to find the middle"><button data-mode="avg" aria-pressed="${S.mode==='avg'}">Average</button><button data-mode="equal" aria-pressed="${S.mode==='equal'}">Equal distance</button></div>
+    ${cs.length?`<div class="chips" role="group" aria-label="Food type"><button class="chip" data-c="all" aria-pressed="${S.cuisine==='all'}">All<i>${S.rests.length}</i></button>${cs.map(([c,k])=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${S.cuisine===c}">${esc(c)}<i>${k}</i></button>`).join('')}</div>`:''}
+    ${S.loading?`<div class="loading"><span class="dots"><i></i><i></i><i></i></span>${esc(S.phase||'Sniffing out restaurants and drive times\u2026')}</div>`:S.err?`<p class="empty">${esc(S.err)}</p><button class="cta" id="retry">Try again</button>`:!list.length?`<p class="empty">No restaurants found near the middle. Try the other center option.</p>`:
+    `<ol class="rlist">${list.map((r,i)=>{const v=r.times.filter(x=>x!=null),mx=Math.max(...v),mn=Math.min(...v);return`<li><button class="rest ${i===0?'top':''}" data-r="${esc(r.id)}" style="animation-delay:${RM?0:i*40}ms"><span class="rank">${i+1}</span><span class="rmeta"><b>${esc(r.name)}${i===0?'<span class="badge">Fairest pick</span>':''}</b><small>${esc(r.cuisine)} · ${mi(r.d)} from the heart</small></span><span class="rtime">${r.est?'~':''}${fmt(mx)}<small>max · ±${fmt(mx-mn)}</small></span></button></li>`}).join('')}</ol>
+    <details class="math"><summary>Show the math</summary>${mathMiddle()}${mathRank(list)}</details>`}`;
+  }else if(S.view==='detail'&&S.sel){
+    const r=S.sel,t=r.t,list=sorted();drawRests(list.filter(x=>x.times).slice(0,25));
+    const v=r.times.map(x=>x??0),mx=Math.max(...v,1),mn=Math.min(...v);
+    const addr=[[t['addr:housenumber'],t['addr:street']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', ');
+    const web=t.website||t['contact:website'];const safeWeb=web&&/^https?:\/\//i.test(web)?web:'';
+    b.innerHTML=`<button class="back" id="back" type="button">← All restaurants</button>
+    <div class="head"><div><h2>${esc(r.name)}</h2><p class="sub">${esc(r.cuisine)}${addr?' · '+esc(addr):''}</p></div></div>
+    <p class="dinfo">${t.opening_hours?'Hours: '+esc(t.opening_hours)+'<br>':''}${safeWeb?`<a href="${esc(safeWeb)}" target="_blank" rel="noopener">Website</a>`:''}${t.phone||t['contact:phone']?(safeWeb?' · ':'')+esc(t.phone||t['contact:phone']):''}</p>
+    <ul class="eta">${S.people.map((p,i)=>`<li><span class="av" style="background:${p.c}">${esc(initials(p.name))}</span><b>${esc(p.name)}</b><span class="t">${r.est?'~':''}${fmt(r.times[i])}${r.dist&&r.dist[i]?' · '+mi(r.dist[i]/1000):''}</span><span class="bar"><span style="width:${Math.max(4,(v[i]/mx)*100)}%;background:${p.c}"></span></span><span class="go"><a href="https://www.google.com/maps/dir/?api=1&origin=${p.lat},${p.lng}&destination=${r.lat},${r.lng}&travelmode=driving" target="_blank" rel="noopener">Google Maps</a><a href="https://maps.apple.com/?saddr=${p.lat},${p.lng}&daddr=${r.lat},${r.lng}&dirflg=d" target="_blank" rel="noopener">Apple Maps</a></span></li>`).join('')}</ul>
+    <div class="fair">Longest drive <b>${fmt(mx)}</b> · shortest ${fmt(mn)} · difference ${fmt(mx-mn)}</div>
+    ${mathPick(r)}
+    <div class="actions"><button class="cta" id="share" style="margin-top:0">Send to the group</button></div>`;
+  }
+  bindCommon();
+}
+function bindCommon(){
+  const b=$('body');
+  b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{S.people.splice(+x.dataset.del,1);S.people.forEach((p,i)=>p.c=COLORS[i%COLORS.length]);save();drawPeople();render()});
+  b.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>{if(S.mode!==x.dataset.mode){S.mode=x.dataset.mode;findSpot()}});
+  b.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>pickCuisine(x.dataset.c));
+  b.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const r=S.rests.find(z=>z.id===x.dataset.r);if(r)selectRest(r)});
+  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
+  on('go',findSpot);on('retry',findSpot);
+  on('edit',()=>{S.run++;fxL.clearLayers();restL.clearLayers();routeL.clearLayers();setView('people');drawPeople();fitPeople()});
+  on('back',()=>{S.sel=null;routeL.clearLayers();setView('results');fitPeople(sorted().slice(0,15).map(r=>[r.lat,r.lng]).concat(S.mid?[S.mid]:[]))});
+  on('clear',()=>{S.people=[];save();drawPeople();render();toast('Fresh group started')});
+  on('demo',()=>{S.people=[['Maya','Brooklyn Museum, Brooklyn, NY',40.6712,-73.9636],['Leo','Hoboken Terminal, Hoboken, NJ',40.7351,-74.0279],['Priya','Flushing Meadows Park, Queens, NY',40.7400,-73.8407],['Sam','Getty Square, Yonkers, NY',40.9343,-73.8987]].map(([name,addr,lat,lng],i)=>({name,addr,lat,lng,c:COLORS[i]}));save();drawPeople();fitPeople();render()});
+  on('share',()=>{const r=S.sel;copy(`Let’s meet at ${r.name}! https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`,'Copied — paste it in the group chat')});
+}
+function addPerson(s){
+  const nm=$('nm').value.trim()||(S.people.length?'Friend '+(S.people.length+1):'You');
+  S.people.push({name:nm,addr:[s.main,s.sub].filter(Boolean).join(', '),lat:s.lat,lng:s.lng,c:COLORS[S.people.length%COLORS.length]});
+  save();drawPeople();fitPeople();render();setTimeout(()=>{const n=$('nm');if(n)n.focus()},50);
+}
+function bindAdd(){
+  const ad=$('ad'),sg=$('sugg');let tm,last=[],seq=0;
+  const show=list=>{last=list;sg.innerHTML=list.map((s,i)=>`<li><button type="button" data-s="${i}">${esc(s.main)}<small>${esc(s.sub)}</small></button></li>`).join('');sg.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>addPerson(last[+x.dataset.s]))};
+  ad.oninput=()=>{clearTimeout(tm);const q=ad.value.trim();if(q.length<3){show([]);return}tm=setTimeout(async()=>{const my=++seq;try{const r=await geocode(q);if(my===seq)show(r)}catch(e){}},380)};
+  $('addf').onsubmit=async e=>{e.preventDefault();const q=ad.value.trim();if(!q)return;try{const r=last.length?last:await geocode(q);if(r.length)addPerson(r[0]);else toast('Couldn’t find that address')}catch(err){toast('Address search is offline — try again')}};
+  ad.onkeydown=e=>{if(e.key==='Escape')show([])};
+  $('loc').onclick=()=>{if(!navigator.geolocation){toast('Location isn’t available here');return}toast('Finding you…');
+    navigator.geolocation.getCurrentPosition(async pos=>{const{latitude:la,longitude:lo}=pos.coords;const j=await reverse(la,lo);const a=j&&j.address||{};
+      addPerson({main:[a.house_number,a.road].filter(Boolean).join(' ')||'Current location',sub:[a.city||a.town||a.village||a.suburb,a.state].filter(Boolean).join(', '),lat:la,lng:lo})},
+      ()=>toast('Location permission was denied'),{enableHighAccuracy:true,timeout:10000})};
+}
+$('grab').onclick=()=>$('sheet').classList.toggle('collapsed');
+$('invite').onclick=()=>S.people.length?copy(inviteLink(),'Invite link copied — anyone can open the group'):toast('Add people first, then share the group');
+load();S.people.forEach((p,i)=>p.c=COLORS[i%COLORS.length]);drawPeople();render();setTimeout(()=>fitPeople(),300);
+}
+</script>
+</body>
+</html>
