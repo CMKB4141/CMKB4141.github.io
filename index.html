@@ -434,11 +434,11 @@ function modeOfOsm(k,v){if(k==='amenity'&&/^(restaurant|fast_food|food_court)$/.
 const TYPE={N:'node',W:'way',R:'relation'};
 const PHOTON_TAGS={food:[['restaurant','amenity:restaurant']],drinks:[['bar','amenity:bar'],['pub','amenity:pub'],['cafe','amenity:cafe']],
   activities:[['cinema','amenity:cinema'],['escape room','leisure:escape_game'],['bowling','leisure:bowling_alley'],['museum','tourism:museum'],['park','leisure:park'],['arcade','leisure:amusement_arcade'],['mini golf','leisure:miniature_golf'],['zoo','tourism:zoo'],['theatre','amenity:theatre'],['attraction','tourism:attraction']]};
-const RING=805; // metres: half a mile, so the circle is 1 mile across
+const RING=2414; // metres: 1.5 miles, so the circle is 3 miles across
 async function findPlaces(mid,mode){
   const spread=Math.max(...S.people.map(p=>km(mid,[p.lat,p.lng])));
   const cap=Math.max(2000,spread*1000);           // never search outside the ring
-  let R=Math.min(cap,RING),out=[];  // start with a 1-mile-wide circle, widen only if it's too empty
+  let R=Math.min(cap,RING),out=[];  // start with a 3-mile-wide circle, widen only if it is too empty
   const inRing=r=>r.d*1000<=cap;
   try{
     for(let k=0;k<5;k++){
