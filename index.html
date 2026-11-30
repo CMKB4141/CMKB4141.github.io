@@ -214,7 +214,10 @@ button.cell:active,.tap:active{background:var(--fill)}
 #iosins .s{background:var(--card,#fff);color:var(--ink,#000);border-radius:20px 20px 0 0;padding:22px 22px calc(26px + env(safe-area-inset-bottom));max-width:480px;width:100%}
 #iosins ol{padding-left:22px;line-height:1.7;margin:10px 0 18px}#iosins h3{margin:0;font-size:20px}
 .live{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:10px;font-size:13px;font-weight:600;color:#1f9d4c;background:color-mix(in srgb,#34c759 15%,transparent);padding:3px 9px 3px 8px;border-radius:99px;letter-spacing:0}
-.live::before{content:'';width:7px;height:7px;border-radius:50%;background:#34c759;animation:lp 1.6s ease-in-out infinite}@keyframes lp{50%{opacity:.35}}
+.live::before{content:'';width:7px;height:7px;border-radius:50%;background:#34c759;animation:livepulse 1.6s ease-in-out infinite}@keyframes livepulse{50%{opacity:.35}}
+.locrow{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:12px 0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-align:left}.locrow svg{width:18px;height:18px}
+.sugmsg{color:var(--ink2);font-size:15px;padding:12px 0!important;display:flex;align-items:center;gap:10px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent);animation:spn .7s linear infinite;display:inline-block}@keyframes spn{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -494,12 +497,31 @@ const midpoint=()=>{const pts=S.people.map(p=>[p.lat,p.lng]);return S.center==='
 
 /* ---------- places ---------- */
 function geoLabel(p){const l1=[p.housenumber,p.street].filter(Boolean).join(' ')||p.name||'';const l2=[p.city||p.town||p.village||p.district||p.county,p.state,p.country].filter(Boolean).join(', ');return{main:l1||l2,sub:l1?l2:''}}
-async function geocode(q,extra=''){
-  const last=S.people[S.people.length-1];const near=last?`&lat=${last.lat}&lon=${last.lng}`:'';
-  try{const r=await fetchT('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(q)+near+extra,{},8000);if(!r.ok)throw 0;const j=await r.json();
-    return j.features.map(f=>{const p=f.properties||{};return{...geoLabel(p),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],props:p}})}
-  catch(e){const r=await fetchT('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q));const j=await r.json();return j.map(x=>{const [a,...b]=x.display_name.split(', ');return{main:a,sub:b.join(', '),lat:+x.lat,lng:+x.lon,props:{name:a,osm_key:x.category,osm_value:x.type,osm_type:(x.osm_type||'n')[0].toUpperCase(),osm_id:x.osm_id}}})}
-}
+/* Address search. Geoapify (great US street-address coverage, free tier, results can be kept) when a key is set,
+   otherwise Photon (OpenStreetMap). Stale requests are cancelled, results cached, and searches biased toward the group. */
+const GEOAPIFY_KEY='';
+const GKEY2=(()=>{try{return localStorage.getItem('splithang.gakey')||GEOAPIFY_KEY}catch(e){return GEOAPIFY_KEY}})();
+const geoCache=new Map();let geoCtl=null;
+function geoNear(){const p=S.people[S.people.length-1];if(p)return[p.lat,p.lng];try{const c=map.getCenter();return map.getZoom()>=6?[c.lat,c.lng]:null}catch(e){return null}}
+async function geoapify(q,near,signal){
+  const u=`https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(q)}&limit=6&format=json&lang=en&apiKey=${GKEY2}`+(near?`&bias=proximity:${near[1].toFixed(4)},${near[0].toFixed(4)}`:'');
+  const r=await fetchT(u,{signal},5000);if(!r.ok)throw r.status;const j=await r.json();
+  return(j.results||[]).map(x=>{const l1=[x.housenumber,x.street].filter(Boolean).join(' ')||x.name||x.address_line1||'';const l2=[x.city||x.town||x.village||x.suburb||x.county,x.state_code||x.state,x.country_code&&x.country_code.toUpperCase()!=='US'?x.country:''].filter(Boolean).join(', ');
+    return{main:l1||x.formatted,sub:l1?l2:'',lat:x.lat,lng:x.lon,props:{name:x.name||'',street:x.street,city:x.city,osm_key:x.category?String(x.category).split('.')[0]:'',osm_value:x.category?String(x.category).split('.').pop():'',osm_type:(x.datasource&&x.datasource.raw&&x.datasource.raw.osm_type)||'',osm_id:x.datasource&&x.datasource.raw&&x.datasource.raw.osm_id||x.place_id}}})}
+async function photon(q,near,signal,extra=''){
+  const r=await fetchT('https://photon.komoot.io/api/?limit=6&lang=en&q='+encodeURIComponent(q)+(near?`&lat=${near[0].toFixed(3)}&lon=${near[1].toFixed(3)}`:'')+extra,{signal},6000);if(!r.ok)throw r.status;const j=await r.json();
+  return j.features.map(f=>{const p=f.properties||{};return{...geoLabel(p),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],props:p}})}
+async function nominatim(q){const r=await fetchT('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q),{},8000);const j=await r.json();
+  return j.map(x=>{const [a,...b]=x.display_name.split(', ');return{main:a,sub:b.join(', '),lat:+x.lat,lng:+x.lon,props:{name:a,osm_key:x.category,osm_value:x.type,osm_type:(x.osm_type||'n')[0].toUpperCase(),osm_id:x.osm_id}}})}
+async function geocode(q,extra='',final=false){
+  const key=q.toLowerCase()+'|'+extra+'|'+final;if(geoCache.has(key))return geoCache.get(key);
+  if(geoCtl)try{geoCtl.abort()}catch(e){}const ctl=new AbortController();geoCtl=ctl;const near=geoNear();
+  let res=[];
+  if(GKEY2&&!extra)try{res=await geoapify(q,near,ctl.signal)}catch(e){if(ctl.signal.aborted)throw e}
+  if(!res.length)try{res=await photon(q,near,ctl.signal,extra)}catch(e){if(ctl.signal.aborted)throw e}
+  // Nominatim only for a deliberate search (Enter), never per keystroke, per its usage policy
+  if(!res.length&&final&&!extra)try{res=await nominatim(q)}catch(e){}
+  if(res.length)geoCache.set(key,res);return res}
 async function reverse(lat,lng,zoom=18){try{const r=await fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=${zoom}&lat=${lat}&lon=${lng}`);return await r.json()}catch(e){return null}}
 async function overpass(q){return Promise.any(OVERPASS.map(async u=>{const r=await fetchT(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}},20000);if(!r.ok)throw r.status;const j=await r.json();if(!j.elements)throw 0;return j}))}
 function query(mode,a){
@@ -897,6 +919,7 @@ function render(){
     <form class="list" id="addf" autocomplete="off" style="--inset:14px">
       <div class="cell"><input class="in" id="nm" placeholder="${n?'Name':'Your name'}" maxlength="40" aria-label="Name"></div>
       <div class="cell"><input class="in" id="ad" placeholder="Address, place or ZIP" aria-label="Address"><button class="loc" type="button" id="loc" aria-label="Use my current location">${icon('loc')}</button></div>
+      <div class="cell"><button class="locrow" type="button" data-loc="1">${icon('loc')}Use my current location</button></div>
     </form>
     <ul class="list sugg" id="sugg"></ul>
     <p class="hdr">What are we doing?</p>${modeSeg()}
@@ -919,9 +942,10 @@ function render(){
     <form class="list" id="addf" autocomplete="off" style="--inset:14px">
       <div class="cell"><input class="in" id="nm" placeholder="Your name" maxlength="40" aria-label="Your name"></div>
       <div class="cell"><input class="in" id="ad" placeholder="Your address, place or ZIP" aria-label="Your address"><button class="loc" type="button" id="loc" aria-label="Use my current location">${icon('loc')}</button></div>
+      <div class="cell"><button class="locrow" type="button" data-loc="1">${icon('loc')}Use my current location</button></div>
     </form>
     <ul class="list sugg" id="sugg"></ul>
-    <p class="note">Your address is only shared with this group through the link you send back.</p>
+    <p class="note">Your address is only shared with this group.</p>
     <div class="foot"><button class="link" id="skipjoin" type="button">Just look at the plan</button></div>`;
     bindAdd();
   }else if(S.view==='joined'){
@@ -999,9 +1023,12 @@ function bind(){
 }
 function suggestBox(input,box,search,pick){
   let tm,last=[],seq=0;
-  const show=list=>{last=list;box.innerHTML=list.map((s,i)=>`<li><button class="cell" type="button" data-s="${i}" style="--inset:14px"><span class="txt"><b>${esc(s.main)}</b><small>${esc(s.sub)}</small></span></button></li>`).join('');box.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>pick(last[+x.dataset.s]))};
-  input.oninput=()=>{clearTimeout(tm);const q=input.value.trim();if(q.length<3){show([]);return}tm=setTimeout(async()=>{const my=++seq;try{const r=await search(q);if(my===seq)show(r)}catch(e){}},350)};
-  input.onkeydown=async e=>{if(e.key==='Escape')show([]);if(e.key==='Enter'){e.preventDefault();const q=input.value.trim();if(!q)return;try{const r=last.length?last:await search(q);if(r.length)pick(r[0]);else toast('No matches found')}catch(err){toast('Search is offline. Try again.')}}};
+  const show=(list,msg)=>{last=list;box.innerHTML=msg?`<li><div class="cell sugmsg" style="--inset:14px">${msg}</div></li>`:list.map((s,i)=>`<li><button class="cell" type="button" data-s="${i}" style="--inset:14px"><span class="txt"><b>${esc(s.main)}</b><small>${esc(s.sub)}</small></span></button></li>`).join('');box.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>pick(last[+x.dataset.s]))};
+  const run=async(q,final)=>{const my=++seq;try{const r=await search(q,final);if(my!==seq)return r;show(r,r.length?'':'No matches yet. Try adding the city or ZIP.');return r}catch(e){if(my===seq&&!(e&&e.name==='AbortError'))show([],'Search is slow right now. Keep typing or press Enter.');return[]}};
+  input.oninput=()=>{clearTimeout(tm);const q=input.value.trim();if(q.length<3){seq++;show([]);return}
+    if(!last.length)show([],'<span class="spin"></span>Searching…');tm=setTimeout(()=>run(q,false),180)};
+  input.onkeydown=async e=>{if(e.key==='Escape')show([]);if(e.key==='Enter'){e.preventDefault();clearTimeout(tm);const q=input.value.trim();if(!q)return;
+    const r=last.length?last:await run(q,true);if(r&&r.length)pick(r[0]);else toast('No matches found. Try adding the city or ZIP.')}};
 }
 function addPerson(s){
   if(S.people.length>=MAXP){toast(PARTY);return}
@@ -1019,12 +1046,15 @@ function addFav(s){
 }
 function bindAdd(){
   $('addf').onsubmit=e=>e.preventDefault();
-  suggestBox($('ad'),$('sugg'),q=>geocode(q),addPerson);
+  suggestBox($('ad'),$('sugg'),(q,final)=>geocode(q,'',final),addPerson);
   if($('fq'))suggestBox($('fq'),$('fsugg'),async q=>(await geocode(q)).filter(s=>s.props&&s.props.name&&/^(amenity|leisure|tourism|shop)$/.test(s.props.osm_key||'')).map(s=>({...s,main:s.props.name,sub:[nice(s.props.osm_value||''),[s.props.street,s.props.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')})),addFav);
-  $('loc').onclick=()=>{if(!navigator.geolocation){toast('Location isn’t available here');return}toast('Finding you…');
-    navigator.geolocation.getCurrentPosition(async pos=>{const{latitude:la,longitude:lo}=pos.coords;const j=await reverse(la,lo);const a=j&&j.address||{};
-      addPerson({main:[a.house_number,a.road].filter(Boolean).join(' ')||'Current location',sub:[a.city||a.town||a.village||a.suburb,a.state].filter(Boolean).join(', '),lat:la,lng:lo})},
-      ()=>toast('Location permission was denied'),{enableHighAccuracy:true,timeout:10000})};
+  const useLoc=()=>{if(!navigator.geolocation){toast('Location isn’t available here');return}toast('Finding you…');
+    navigator.geolocation.getCurrentPosition(async pos=>{const{latitude:la,longitude:lo}=pos.coords;let main='',sub='';
+      if(GKEY2)try{const j=await fetchT(`https://api.geoapify.com/v1/geocode/reverse?lat=${la}&lon=${lo}&format=json&apiKey=${GKEY2}`,{},5000).then(r=>r.json());const x=(j.results||[])[0]||{};main=[x.housenumber,x.street].filter(Boolean).join(' ');sub=[x.city||x.town||x.village||x.suburb,x.state_code||x.state].filter(Boolean).join(', ')}catch(e){}
+      if(!main){const j=await reverse(la,lo);const a=j&&j.address||{};main=[a.house_number,a.road].filter(Boolean).join(' ');sub=sub||[a.city||a.town||a.village||a.suburb,a.state].filter(Boolean).join(', ')}
+      addPerson({main:main||'Current location',sub,lat:la,lng:lo})},
+      e=>toast(e&&e.code===1?'Location is turned off for this site. Allow it in your browser settings, or type your address.':'Couldn’t get your location. Try again or type your address.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})};
+  $('loc').onclick=useLoc;document.querySelectorAll('[data-loc]').forEach(b=>b.onclick=useLoc);
 }
 $('grab').onclick=()=>$('sheet').classList.toggle('collapsed');
 document.querySelector('.brand').onclick=()=>{if(exitDemo())return;S.run++;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();setView('welcome')};
