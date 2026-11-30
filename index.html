@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SplitHang · Meet in the middle</title>
-<meta name="description" content="Add everyone's address. SplitHang finds the fair middle and the best place to eat, drink or hang out.">
+<meta name="description" content="Add everyone's address. SplitHang finds the fair middle and the best place to eat, drink or hang out. Free forever.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SplitHang">
 <meta property="og:title" content="SplitHang · Meet in the middle">
-<meta property="og:description" content="Add everyone's address. SplitHang finds the fair middle and the best place to eat, drink or hang out.">
+<meta property="og:description" content="Add everyone's address. SplitHang finds the fair middle and the best place to eat, drink or hang out. Free forever.">
 <meta property="og:url" content="https://splithang.com/">
 <meta property="og:image" content="https://splithang.com/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -160,6 +160,7 @@ button.cell:active,.tap:active{background:var(--fill)}
 .shr .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 0}
 .shr .opts a,.shr .opts button{min-height:64px;border-radius:12px;background:var(--card);color:var(--accent);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none}
 @media(min-width:900px){.shr{align-items:center}.shr .pn{border-radius:14px}}
+.free{display:inline-block;font-size:13px;font-weight:700;color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent);border-radius:999px;padding:6px 12px}
 .wm{display:block;width:min(300px,78%);margin:8px auto 22px;color:var(--ink)}
 .steps .ico{width:32px;height:32px}
 .vd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:3px;vertical-align:0;box-shadow:0 0 0 1.5px var(--card)}
@@ -171,6 +172,12 @@ button.cell:active,.tap:active{background:var(--fill)}
 .lead .txt small{white-space:normal}.lead .txt b{overflow-wrap:anywhere}
 .leave{font-size:13px;color:var(--ink2)}
 .leave b{display:inline;font-size:13px;color:var(--ink)}
+.oops{position:fixed;inset:0;z-index:960;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;padding:24px}
+.oops.on{display:flex}
+.oops .card{width:100%;max-width:380px;background:var(--sheet);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);border-radius:20px;padding:24px 20px 18px;text-align:center;box-shadow:var(--shadow);animation:pop .35s cubic-bezier(.32,1.3,.5,1)}
+.oops svg{width:200px;height:64px;margin:0 auto 10px;display:block}
+.oops h2{font-size:22px;margin:0 0 8px}
+.oops p{color:var(--ink2);font-size:15px;margin:0 0 4px}
 @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
 @keyframes ring{0%{transform:scale(.8);opacity:.35}100%{transform:scale(2.4);opacity:0}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -193,6 +200,10 @@ button.cell:active,.tap:active{background:var(--fill)}
   <div class="body" id="body"></div>
 </section>
 <div class="toast glass" id="toast" role="status"></div>
+<div class="oops" id="oops" role="alertdialog" aria-modal="true" aria-labelledby="oopsh"><div class="card">
+<svg viewBox="0 0 200 64" aria-hidden="true"><path d="M14 32H78" stroke="#0A84FF" stroke-width="8" stroke-linecap="round"/><path d="M122 32H186" stroke="#FF375F" stroke-width="8" stroke-linecap="round"/><circle cx="14" cy="32" r="9" style="fill:var(--card)" stroke="#0A84FF" stroke-width="5"/><circle cx="186" cy="32" r="9" style="fill:var(--card)" stroke="#FF375F" stroke-width="5"/><path d="M84 22l8 10-8 10M116 22l-8 10 8 10" fill="none" style="stroke:var(--ink3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h2 id="oopsh">This hangout wasn’t meant to be</h2><p id="oopsp"></p>
+<button class="btn" id="oopsa" type="button">Edit the group</button><button class="btn sec" id="oopsb" type="button">Close</button></div></div>
 <div class="shr" id="shr" role="dialog" aria-modal="true" aria-label="Share"><div class="pn"><h3>Send to the group</h3><textarea id="shrt" readonly></textarea>
 <div class="opts"><a id="shsms" href="#">Messages</a><a id="shwa" href="#" target="_blank" rel="noopener">WhatsApp</a><button id="shcp" type="button">Copy</button></div>
 <button class="btn sec" id="shx" type="button">Done</button></div></div>
@@ -202,7 +213,8 @@ button.cell:active,.tap:active{background:var(--fill)}
 <script>
 {
 /* ---------- constants ---------- */
-const COLORS=['#ff375f','#0a84ff','#30d158','#ff9f0a','#bf5af2','#32ade6','#5e5ce6','#ff6482','#ac8e68','#00c7be'];
+const COLORS=['#ff375f','#0a84ff','#30d158','#ff9f0a','#bf5af2','#32ade6','#5e5ce6','#ff6482','#ac8e68','#00c7be','#d70015','#0040dd','#248a3d','#c93400','#8944ab','#0071a4','#3634a3','#d30f45','#7f6545','#008f88'];
+const MAXP=20,PARTY='That’s a party, not a hangout! Max 20 people.';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MQ=matchMedia('(prefers-color-scheme: dark)');
 const OSRM='https://router.project-osrm.org';
@@ -244,7 +256,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
 const initials=n=>(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const toRad=d=>d*Math.PI/180,toDeg=r=>r*180/Math.PI;
 const km=(a,b)=>{const R=6371,dLa=toRad(b[0]-a[0]),dLo=toRad(b[1]-a[1]);const h=Math.sin(dLa/2)**2+Math.cos(toRad(a[0]))*Math.cos(toRad(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
-const mi=k=>{const u=S.units==='km',m=u?k:k*0.621371;return (m<10?m.toFixed(1):Math.round(m))+(u?' km':' mi')};
+const mi=k=>{const u=S.units==='km',m=u?k:k*0.621371;return (m<10?m.toFixed(1):Math.round(m).toLocaleString())+(u?' km':' mi')};
 const clock=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function atDate(){if(!S.at)return null;const [h,m]=S.at.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);return d}
 const fmt=s=>{if(s==null)return '—';const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
@@ -255,7 +267,7 @@ let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.a
 function blocked(){$('banner').classList.add('on')}
 function legacyCopy(text){const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
 async function copy(text,msg){try{if(!navigator.clipboard||!window.isSecureContext)throw 0;await navigator.clipboard.writeText(text);toast(msg)}catch(e){if(legacyCopy(text))toast(msg);else openShare(text)}}
-function openShare(text){$('shrt').value=text;$('shsms').href='sms:?&body='+encodeURIComponent(text);$('shwa').href='https://wa.me/?text='+encodeURIComponent(text);$('shr').classList.add('on')}
+function openShare(text){$('shrt').value=text;$('shsms').href=(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'sms:&body=':'sms:?body=')+encodeURIComponent(text);$('shwa').href='https://wa.me/?text='+encodeURIComponent(text);$('shr').classList.add('on')}
 $('shx').onclick=()=>$('shr').classList.remove('on');$('shr').onclick=e=>{if(e.target.id==='shr')$('shr').classList.remove('on')};
 $('shcp').onclick=()=>{const t=$('shrt');t.focus();t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}toast(ok?'Copied. Paste it in the group chat.':'Long-press the text above to copy it.')};
 function save(){store.set('people',S.people);store.set('favs',S.favs);store.set('mode',S.mode);store.set('gid',S.gid);store.set('title',S.title);store.set('votes',S.votes);store.set('at',S.at);store.set('units',S.units)}
@@ -265,15 +277,16 @@ const setMe=id=>{const m=store.get('me',{})||{};m[S.gid]=id;store.set('me',m)};
 const recolor=()=>S.people.forEach((p,i)=>p.c=COLORS[i%COLORS.length]);
 
 /* ---------- invite link ---------- */
-const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s))));
-function inviteLink(){const r5=x=>+(+x).toFixed(5);return location.origin+location.pathname+'#j='+encodeURIComponent(b64e({v:3,g:S.gid,t:S.title,m:S.mode,at:S.at,vo:Object.values(S.votes).map(v=>({id:v.id,name:v.name,kind:v.kind,mode:v.mode,lat:r5(v.lat),lng:r5(v.lng),by:v.by})),p:S.people.map(p=>({id:p.id,name:p.name,addr:p.addr,lat:r5(p.lat),lng:r5(p.lng)})),f:S.favs.map(f=>({id:f.id,name:f.name,kind:f.kind,mode:f.mode,addr:f.addr,lat:r5(f.lat),lng:r5(f.lng)}))}))}
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
+function inviteLink(){const r5=x=>+(+x).toFixed(5);return location.origin+location.pathname+'#j='+(b64e({v:3,g:S.gid,t:S.title,m:S.mode,at:S.at,vo:Object.values(S.votes).map(v=>({id:v.id,name:v.name,kind:v.kind,mode:v.mode,lat:r5(v.lat),lng:r5(v.lng),by:v.by})),p:S.people.map(p=>({id:p.id,name:p.name,addr:p.addr,lat:r5(p.lat),lng:r5(p.lng)})),f:S.favs.map(f=>({id:f.id,name:f.name,kind:f.kind,mode:f.mode,addr:f.addr,lat:r5(f.lat),lng:r5(f.lng)}))}))}
 const cleanP=p=>({id:String(p.id||('x'+Math.round(p.lat*1e4)+'_'+Math.round(p.lng*1e4))).slice(0,24),name:String(p.name||'Friend').slice(0,40),addr:String(p.addr||'').slice(0,200),lat:+p.lat,lng:+p.lng});
 const cleanF=f=>({id:String(f.id||'').slice(0,40),name:String(f.name||'Place').slice(0,80),kind:String(f.kind||'').slice(0,40),mode:MODES[f.mode]?f.mode:'food',addr:String(f.addr||'').slice(0,200),lat:+f.lat,lng:+f.lng});
 const okLL=x=>x&&isFinite(x.lat)&&isFinite(x.lng);
 function mergeIn(d){
   const ps=(Array.isArray(d)?d:d.p||[]).filter(okLL).map(cleanP);let added=0;
-  ps.forEach(p=>{const ex=S.people.find(q=>q.id===p.id);if(ex)Object.assign(ex,{name:p.name,addr:p.addr,lat:p.lat,lng:p.lng});else{S.people.push(p);added++}});
+  let capped=0;ps.forEach(p=>{const ex=S.people.find(q=>q.id===p.id);if(ex)Object.assign(ex,{name:p.name,addr:p.addr,lat:p.lat,lng:p.lng});else if(S.people.length<MAXP){S.people.push(p);added++}else capped++});
+  if(capped)setTimeout(()=>toast(PARTY),900);
   if(!Array.isArray(d))(d.f||[]).filter(okLL).map(cleanF).forEach(f=>{if(!S.favs.some(x=>x.id===f.id))S.favs.push(f)});
   let nv=0;if(!Array.isArray(d))(d.vo||[]).filter(okLL).forEach(v=>{const id=String(v.id||'').slice(0,40);if(!id)return;const by=(Array.isArray(v.by)?v.by:[]).map(x=>String(x).slice(0,24)).slice(0,30);
     const ex=S.votes[id];if(ex){by.forEach(b=>{if(!ex.by.includes(b)){ex.by.push(b);nv++}})}else if(by.length){S.votes[id]={id,name:String(v.name||'Place').slice(0,80),kind:String(v.kind||'').slice(0,40),mode:MODES[v.mode]?v.mode:'food',lat:+v.lat,lng:+v.lng,by};nv+=by.length}});
@@ -289,13 +302,14 @@ function load(){
   recolor();save();
 }
 function importHash(initial){
-  const h=location.hash;
+  let h=location.hash;const qm=location.search.match(/[?&]([jg])=([^&]+)/);if(!h.startsWith('#j=')&&!h.startsWith('#g=')&&qm)h='#'+qm[1]+'='+qm[2];
   if(h.startsWith('#g=')||h.startsWith('#j=')){try{const d=b64d(decodeURIComponent(h.slice(3)));
     const gid=!Array.isArray(d)&&d.g?String(d.g).slice(0,16):null;
     if(!gid||gid!==S.gid){S.gid=gid||rid();S.people=[];S.votes={}}
     if(!Array.isArray(d)){if(typeof d.t==='string')S.title=d.t.slice(0,40);if(MODES[d.m])S.mode=d.m;if(typeof d.at==='string'&&/^\d{2}:\d{2}$/.test(d.at))S.at=d.at}
     const added=mergeIn(d);history.replaceState(null,'',location.pathname);
     if(gid&&!myId()&&S.people.length)S.view='join';
+    else if(gid&&myId()&&!added&&!(mergeIn.votes)){setTimeout(()=>toast('That\u2019s your own invite link. Friends who open it can add themselves.'),400);recolor();save();if(!initial){drawPeople();S.view='people';render();fitPts()}return}
     else{const nv=mergeIn.votes||0;setTimeout(()=>toast(added?`Added ${added} ${added===1?'person':'people'}. ${S.people.length} in the group.`:nv?`${nv} new ${nv===1?'vote':'votes'} added`:'Group is up to date'),400)}
   }catch(e){}}
   recolor();save();
@@ -304,7 +318,7 @@ function importHash(initial){
 window.addEventListener('hashchange',()=>{if(location.hash.length>3)importHash(false)});
 async function shareLink(kind){
   const url=inviteLink(),t=S.title||'our hangout';
-  const text=kind==='back'?`I'm in for ${t}! Here's the updated SplitHang group:`:kind==='votes'?`I voted for ${t}! See the picks and add your vote:`:`Where should we meet for ${t}? Add where you're coming from:`;
+  const text=kind==='back'?`I joined the crew! Here's the updated SplitHang group:`:kind==='votes'?`I voted! See the picks and add your vote:`:`Where should we meet up? Add where you're coming from:`;
   if(navigator.share){try{await navigator.share({title:'SplitHang',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   openShare(text+' '+url);
 }
@@ -446,7 +460,7 @@ async function osrmPaths(a,b,alt){
 async function pool(fns,n){const out=new Array(fns.length);let i=0;await Promise.all(Array.from({length:Math.min(n,fns.length)},async()=>{while(i<fns.length){const k=i++;try{out[k]=await fns[k]()}catch(e){out[k]=null}}}));return out}
 function offsetPt(a,b,t,side){const k=Math.cos(toRad(a[0])),dx=(b[1]-a[1])*k,dy=b[0]-a[0];return[a[0]+dy*t+dx*side,(a[1]*k+dx*t-dy*side)/k]}
 async function buildFlood(to){
-  const fans=[[.55,.28],[.55,-.28],[.3,.45],[.3,-.45],[.8,.15]];
+  const fans=S.people.length>12?[[.55,.28],[.55,-.28]]:S.people.length>6?[[.55,.28],[.55,-.28],[.3,.45]]:[[.55,.28],[.55,-.28],[.3,.45],[.3,-.45],[.8,.15]];
   const jobs=[];S.people.forEach((p,i)=>{const a=[p.lat,p.lng];jobs.push({i,main:true,f:()=>osrmPaths(a,to,true)});fans.forEach(([t,sd])=>jobs.push({i,f:()=>osrmPaths(a,offsetPt(a,to,t,sd),false)}))});
   const res=await pool(jobs.map(j=>j.f),6);const groups=S.people.map(p=>({c:p.c,paths:[]}));let ok=0;
   res.forEach((r,k)=>{if(!r)return;ok++;r.forEach((x,m)=>{x.main=!!jobs[k].main&&m===0;groups[jobs[k].i].paths.push(x)})});
@@ -474,8 +488,22 @@ function flood(groups,layer,ms){
 function arc(a,b,color,dur){return new Promise(res=>{const line=L.polyline([a,b],{color,weight:3,opacity:.85,dashArray:'1 8',lineCap:'round',interactive:false}).addTo(fxL);res(line)})}
 
 /* ---------- main flow ---------- */
+function maxPair(){let m=0;S.people.forEach((a,i)=>S.people.forEach((b,j)=>{if(j>i)m=Math.max(m,km([a.lat,a.lng],[b.lat,b.lng]))}));return m}
+function showOops(kind,extra){
+  const msg={far:`You’re about ${mi(extra)} apart, so the fair middle is somewhere in the middle of nowhere (or the ocean). Maybe a video call this time?`,
+    noroad:'There’s no road that gets everyone to the same place. Someone would need a boat, a plane or a very long swim.',
+    fail:'We couldn’t reach the map services just now. Check your connection and give it another try.'}[kind];
+  $('oopsp').textContent=msg;$('oopsb').textContent=kind==='fail'?'Try again':'Close';$('oops').dataset.kind=kind;$('oops').classList.add('on');
+  if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+}
+$('oopsa').onclick=()=>{$('oops').classList.remove('on');S.run++;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();setView('people');drawPeople();fitPts()};
+$('oopsb').onclick=()=>{const k=$('oops').dataset.kind;$('oops').classList.remove('on');if(k==='fail')findSpot()};
+$('oops').onclick=e=>{if(e.target.id==='oops')$('oops').classList.remove('on')};
+
 async function findSpot(){
   if(S.people.length<2){toast('Add at least two people first');return}
+  const apart=maxPair();if(apart>4000){drawPeople();fitPts();showOops('far',apart);return}
+  if(apart>700)setTimeout(()=>toast('Heads up: that’s a road trip!'),300);
   const run=++S.run;
   fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();Object.assign(S,{sel:null,places:[],cat:'all',loading:true,err:'',midName:''});
   const mid=midpoint();S.mid=mid;
@@ -496,7 +524,8 @@ async function findSpot(){
   S.phase='Finding '+MODES[S.mode].noun+' and drive times…';render();
   const pl=await placeP;if(run!==S.run)return;
   S.phase='';S.loading=false;
-  if(!pl){blocked();S.err='Couldn’t reach the places finder. Check your connection and try again.';render();return}
+  if(!pl){blocked();S.err='Couldn’t reach the places finder. Check your connection and try again.';render();showOops('fail');return}
+  if(pl.length&&pl.filter(r=>r.times).every(r=>r.times.some(x=>x==null))){S.places=pl;render();showOops('noroad');return}
   S.places=pl;render();fitPts(sorted().slice(0,12).map(r=>[r.lat,r.lng]).concat([mid]));
 }
 async function switchMode(m){
@@ -590,6 +619,7 @@ function render(){
   if(S.view==='welcome'){
     b.innerHTML=`${'<svg class="wm" aria-label="SplitHang" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 232"><path transform="translate(25.0 122.1)" d="M39.90234375 1.2890625Q29.4140625 1.2890625 21.650390625 -1.93359375Q13.88671875 -5.15625 9.55078125 -11.484375Q5.21484375 -17.8125 4.98046875 -27.0703125H22.3828125Q22.734375 -22.67578125 25.01953125 -19.716796875Q27.3046875 -16.7578125 31.11328125 -15.29296875Q34.921875 -13.828125 39.7265625 -13.828125Q44.53125 -13.828125 48.076171875 -15.205078125Q51.62109375 -16.58203125 53.61328125 -19.1015625Q55.60546875 -21.62109375 55.60546875 -24.9609375Q55.60546875 -27.94921875 53.818359375 -29.970703125Q52.03125 -31.9921875 48.69140625 -33.45703125Q45.3515625 -34.921875 40.546875 -36.03515625L30.9375 -38.4375Q19.86328125 -41.1328125 13.59375 -46.904296875Q7.32421875 -52.67578125 7.32421875 -62.16796875Q7.32421875 -70.078125 11.572265625 -75.99609375Q15.8203125 -81.9140625 23.232421875 -85.1953125Q30.64453125 -88.4765625 40.13671875 -88.4765625Q49.8046875 -88.4765625 57.01171875 -85.166015625Q64.21875 -81.85546875 68.26171875 -75.966796875Q72.3046875 -70.078125 72.421875 -62.40234375H55.13671875Q54.66796875 -67.67578125 50.654296875 -70.546875Q46.640625 -73.41796875 39.9609375 -73.41796875Q35.44921875 -73.41796875 32.2265625 -72.12890625Q29.00390625 -70.83984375 27.333984375 -68.5546875Q25.6640625 -66.26953125 25.6640625 -63.33984375Q25.6640625 -60.1171875 27.59765625 -57.978515625Q29.53125 -55.83984375 32.75390625 -54.521484375Q35.9765625 -53.203125 39.609375 -52.32421875L47.51953125 -50.390625Q53.02734375 -49.16015625 57.7734375 -47.05078125Q62.51953125 -44.94140625 66.09375 -41.865234375Q69.66796875 -38.7890625 71.630859375 -34.5703125Q73.59375 -30.3515625 73.59375 -24.84375Q73.59375 -16.93359375 69.609375 -11.044921875Q65.625 -5.15625 58.06640625 -1.93359375Q50.5078125 1.2890625 39.90234375 1.2890625ZM83.07421875 24.4921875V-65.5078125H100.359375V-54.4921875H101.1796875Q102.41015625 -57.0703125 104.666015625 -59.82421875Q106.921875 -62.578125 110.61328125 -64.453125Q114.3046875 -66.328125 119.87109375 -66.328125Q127.13671875 -66.328125 133.171875 -62.578125Q139.20703125 -58.828125 142.810546875 -51.328125Q146.4140625 -43.828125 146.4140625 -32.63671875Q146.4140625 -21.73828125 142.8984375 -14.208984375Q139.3828125 -6.6796875 133.34765625 -2.783203125Q127.3125 1.11328125 119.75390625 1.11328125Q114.421875 1.11328125 110.73046875 -0.703125Q107.0390625 -2.51953125 104.724609375 -5.185546875Q102.41015625 -7.8515625 101.1796875 -10.48828125H100.65234375V24.4921875ZM114.36328125 -13.0078125Q118.93359375 -13.0078125 122.068359375 -15.52734375Q125.203125 -18.046875 126.814453125 -22.5Q128.42578125 -26.953125 128.42578125 -32.6953125Q128.42578125 -38.4375 126.814453125 -42.83203125Q125.203125 -47.2265625 122.09765625 -49.74609375Q118.9921875 -52.265625 114.36328125 -52.265625Q109.8515625 -52.265625 106.6875 -49.833984375Q103.5234375 -47.40234375 101.8828125 -43.037109375Q100.2421875 -38.671875 100.2421875 -32.6953125Q100.2421875 -26.77734375 101.912109375 -22.353515625Q103.58203125 -17.9296875 106.74609375 -15.46875Q109.91015625 -13.0078125 114.36328125 -13.0078125ZM173.296875 -87.3046875V0.0H155.71875V-87.3046875ZM185.23828125 0.0V-65.5078125H202.81640625V0.0ZM194.02734375 -74.0625Q190.04296875 -74.0625 187.23046875 -76.69921875Q184.41796875 -79.3359375 184.41796875 -83.0859375Q184.41796875 -86.8359375 187.23046875 -89.47265625Q190.04296875 -92.109375 194.02734375 -92.109375Q198.01171875 -92.109375 200.853515625 -89.501953125Q203.6953125 -86.89453125 203.6953125 -83.0859375Q203.6953125 -79.3359375 200.853515625 -76.69921875Q198.01171875 -74.0625 194.02734375 -74.0625ZM247.27734375 -65.5078125V-52.08984375H208.4296875V-65.5078125ZM217.453125 -81.09375H235.03125V-19.16015625Q235.03125 -16.0546875 236.408203125 -14.560546875Q237.78515625 -13.06640625 241.0078125 -13.06640625Q242.00390625 -13.06640625 243.8203125 -13.330078125Q245.63671875 -13.59375 246.57421875 -13.828125L249.09375 -0.64453125Q246.1640625 0.234375 243.263671875 0.5859375Q240.36328125 0.9375 237.7265625 0.9375Q227.8828125 0.9375 222.66796875 -3.8671875Q217.453125 -8.671875 217.453125 -17.63671875Z" style="fill:currentColor"/><path transform="translate(296.2 122.1)" d="M7.91015625 0.0V-87.3046875H25.78125V-52.03125H63.80859375V-87.3046875H81.73828125V0.0H63.80859375V-37.20703125H25.78125V0.0ZM112.4296875 1.2890625Q106.21875 1.2890625 101.267578125 -0.908203125Q96.31640625 -3.10546875 93.474609375 -7.470703125Q90.6328125 -11.8359375 90.6328125 -18.33984375Q90.6328125 -23.7890625 92.654296875 -27.48046875Q94.67578125 -31.171875 98.162109375 -33.3984375Q101.6484375 -35.625 106.072265625 -36.796875Q110.49609375 -37.96875 115.359375 -38.4375Q121.04296875 -39.0234375 124.529296875 -39.521484375Q128.015625 -40.01953125 129.626953125 -41.103515625Q131.23828125 -42.1875 131.23828125 -44.296875V-44.58984375Q131.23828125 -47.40234375 130.06640625 -49.3359375Q128.89453125 -51.26953125 126.580078125 -52.294921875Q124.265625 -53.3203125 120.984375 -53.3203125Q117.5859375 -53.3203125 115.06640625 -52.294921875Q112.546875 -51.26953125 110.96484375 -49.5703125Q109.3828125 -47.87109375 108.62109375 -45.76171875L92.5078125 -48.3984375Q94.20703125 -54.140625 98.1328125 -58.125Q102.05859375 -62.109375 107.888671875 -64.21875Q113.71875 -66.328125 121.04296875 -66.328125Q126.31640625 -66.328125 131.296875 -65.068359375Q136.27734375 -63.80859375 140.232421875 -61.171875Q144.1875 -58.53515625 146.501953125 -54.287109375Q148.81640625 -50.0390625 148.81640625 -44.12109375V0.0H132.17578125V-9.08203125H131.58984375Q130.0078125 -6.03515625 127.37109375 -3.720703125Q124.734375 -1.40625 121.013671875 -0.05859375Q117.29296875 1.2890625 112.4296875 1.2890625ZM117.41015625 -11.07421875Q121.5703125 -11.07421875 124.705078125 -12.71484375Q127.83984375 -14.35546875 129.59765625 -17.16796875Q131.35546875 -19.98046875 131.35546875 -23.4375V-30.52734375Q130.59375 -29.94140625 129.01171875 -29.47265625Q127.4296875 -29.00390625 125.49609375 -28.65234375Q123.5625 -28.30078125 121.6875 -28.0078125Q119.8125 -27.71484375 118.34765625 -27.5390625Q115.125 -27.0703125 112.6640625 -26.015625Q110.203125 -24.9609375 108.85546875 -23.232421875Q107.5078125 -21.50390625 107.5078125 -18.80859375Q107.5078125 -16.2890625 108.796875 -14.560546875Q110.0859375 -12.83203125 112.3125 -11.953125Q114.5390625 -11.07421875 117.41015625 -11.07421875ZM178.39453125 -37.91015625V0.0H160.81640625V-65.5078125H177.3984375L177.69140625 -49.16015625H176.63671875Q179.21484375 -57.36328125 184.458984375 -61.845703125Q189.703125 -66.328125 198.0234375 -66.328125Q204.8203125 -66.328125 209.888671875 -63.369140625Q214.95703125 -60.41015625 217.740234375 -54.873046875Q220.5234375 -49.3359375 220.5234375 -41.66015625V0.0H202.9453125V-38.61328125Q202.9453125 -44.70703125 199.810546875 -48.1640625Q196.67578125 -51.62109375 191.109375 -51.62109375Q187.41796875 -51.62109375 184.517578125 -50.009765625Q181.6171875 -48.3984375 180.005859375 -45.3515625Q178.39453125 -42.3046875 178.39453125 -37.91015625ZM261.64453125 25.8984375Q253.44140625 25.8984375 247.34765625 23.818359375Q241.25390625 21.73828125 237.4453125 18.10546875Q233.63671875 14.47265625 232.171875 9.84375L247.2890625 5.625Q248.109375 7.44140625 249.837890625 9.169921875Q251.56640625 10.8984375 254.4375 12.01171875Q257.30859375 13.125 261.52734375 13.125Q268.265625 13.125 272.103515625 10.048828125Q275.94140625 6.97265625 275.94140625 0.46875V-11.6015625H274.59375Q273.421875 -8.96484375 271.1953125 -6.50390625Q268.96875 -4.04296875 265.365234375 -2.490234375Q261.76171875 -0.9375 256.4296875 -0.9375Q249.046875 -0.9375 243.01171875 -4.39453125Q236.9765625 -7.8515625 233.373046875 -14.94140625Q229.76953125 -22.03125 229.76953125 -32.87109375Q229.76953125 -43.9453125 233.431640625 -51.38671875Q237.09375 -58.828125 243.158203125 -62.578125Q249.22265625 -66.328125 256.48828125 -66.328125Q261.99609375 -66.328125 265.74609375 -64.482421875Q269.49609375 -62.63671875 271.810546875 -59.853515625Q274.125 -57.0703125 275.296875 -54.4921875H276.05859375V-65.5078125H293.34375V-0.52734375Q293.34375 8.3203125 289.271484375 14.1796875Q285.19921875 20.0390625 278.05078125 22.96875Q270.90234375 25.8984375 261.64453125 25.8984375ZM261.9375 -14.296875Q266.44921875 -14.296875 269.583984375 -16.5234375Q272.71875 -18.75 274.359375 -22.939453125Q276.0 -27.12890625 276.0 -32.98828125Q276.0 -38.7890625 274.359375 -43.125Q272.71875 -47.4609375 269.583984375 -49.86328125Q266.44921875 -52.265625 261.9375 -52.265625Q257.30859375 -52.265625 254.173828125 -49.775390625Q251.0390625 -47.28515625 249.427734375 -42.94921875Q247.81640625 -38.61328125 247.81640625 -32.98828125Q247.81640625 -27.24609375 249.427734375 -23.056640625Q251.0390625 -18.8671875 254.203125 -16.58203125Q257.3671875 -14.296875 261.9375 -14.296875Z" style="fill:currentColor"/><path d="M42.0 190.0H289.1" stroke="#0A84FF" stroke-width="14"/><path d="M289.1 190.0H577.5" stroke="#FF375F" stroke-width="14"/><circle cx="42.0" cy="190.0" r="12" style="fill:var(--card)" stroke="#0A84FF" stroke-width="6"/><circle cx="577.5" cy="190.0" r="12" style="fill:var(--card)" stroke="#FF375F" stroke-width="6"/><rect x="266.3" y="178.0" width="45.6" height="24" rx="12" style="fill:var(--card);stroke:currentColor" stroke-width="6"/></svg>'}
     <h1 class="title" style="text-align:center">Meet in the middle.</h1><p class="sub" style="text-align:center">The fairest spot for your whole crew to eat, drink or hang out.</p>
+    <p style="text-align:center;margin:-4px 0 16px"><span class="free">Free forever · No sign-up</span></p>
     <div class="list steps" style="--inset:58px">
       <div class="cell"><span class="ico" style="background:var(--accent)">${icon('people')}</span><span class="txt"><b>Add your crew</b><small style="white-space:normal">Type everyone in, or send one link and let friends add themselves.</small></span></div>
       <div class="cell"><span class="ico" style="background:var(--pink)">${icon('route')}</span><span class="txt"><b>Find the fair middle</b><small style="white-space:normal">Real drive times from everyone, so no one gets stuck with the long trip.</small></span></div>
@@ -597,7 +627,7 @@ function render(){
     </div>
     <button class="btn" id="start" type="button">Get started</button>
     <button class="btn sec" id="wdemo" type="button">See a demo</button>
-    <p class="note"><a href="privacy.html" style="color:var(--accent)">Privacy</a></p>`;
+    <p class="note">SplitHang is free forever. No account, no subscription. · <a href="privacy.html" style="color:var(--accent)">Privacy</a></p>`;
   }else if(S.view==='people'){
     const n=S.people.length,fv=S.favs;
     const me=myId();
@@ -605,7 +635,7 @@ function render(){
     <div class="list" style="--inset:14px;margin-bottom:12px"><div class="cell"><input class="in" id="ttl" placeholder="Name this hangout, like Friday dinner" value="${esc(S.title)}" maxlength="40" aria-label="Hangout name"></div></div>
     ${n?`<ul class="list">${S.people.map((p,i)=>`<li><div class="cell"><span class="av" style="background:${p.c}">${esc(initials(p.name))}</span><span class="txt"><b>${esc(p.name)}${p.id===me?'<span class="tag">You</span>':''}</b><small>${esc(p.addr)}</small></span><button class="del" data-del="${i}" aria-label="Remove ${esc(p.name)}">${icon('x')}</button></div></li>`).join('')}</ul>
     <button class="btn sec" id="inv" type="button">${icon('share')}Invite friends to add themselves</button>`:''}
-    <p class="hdr">${n?'Add a friend':'Add yourself'}</p>
+    <p class="hdr">${n?`Add a friend · ${n} of ${MAXP}`:'Add yourself'}</p>
     <form class="list" id="addf" autocomplete="off" style="--inset:14px">
       <div class="cell"><input class="in" id="nm" placeholder="${n?'Name':'Your name'}" maxlength="40" aria-label="Name"></div>
       <div class="cell"><input class="in" id="ad" placeholder="Address, place or ZIP" aria-label="Address"><button class="loc" type="button" id="loc" aria-label="Use my current location">${icon('loc')}</button></div>
@@ -621,11 +651,11 @@ function render(){
     <button class="btn" id="go" ${n<2?'disabled':''}>${n<2?'Add at least 2 people':'Find our spot'}</button>
     <div class="foot">${n?'<button class="link" id="clear" type="button">New group</button>':'<button class="link" id="demo" type="button">Try a sample group</button>'}</div>
     <p class="hdr">Distances</p>${seg('units',[['mi','Miles'],['km','Kilometers']],S.units)}
-    <p class="note">Addresses stay on this device unless you share an invite link. <a href="privacy.html" style="color:var(--accent)">Privacy</a></p>`;
+    <p class="note">Free forever. Addresses stay on this device unless you share an invite link. <a href="privacy.html" style="color:var(--accent)">Privacy</a></p>`;
     bindAdd();
   }else if(S.view==='join'){
     const n=S.people.length;
-    b.innerHTML=`<h1 class="title">Join ${esc(S.title||'the hangout')}</h1><p class="sub">${n} ${n===1?'person is':'people are'} in. Add where you’re coming from.</p>
+    b.innerHTML=`<h1 class="title">Join ${esc(S.title||'the hangout')}</h1><p class="sub">${n} ${n===1?'person is':'people are'} in. ${n>=MAXP?' It’s full, though: 20 people max.':' Add where you’re coming from.'}</p>
     <ul class="list">${S.people.map(p=>`<li><div class="cell"><span class="av" style="background:${p.c}">${esc(initials(p.name))}</span><span class="txt"><b>${esc(p.name)}</b><small>${esc(p.addr)}</small></span></div></li>`).join('')}</ul>
     <p class="hdr">Add yourself</p>
     <form class="list" id="addf" autocomplete="off" style="--inset:14px">
@@ -709,6 +739,7 @@ function suggestBox(input,box,search,pick){
   input.onkeydown=async e=>{if(e.key==='Escape')show([]);if(e.key==='Enter'){e.preventDefault();const q=input.value.trim();if(!q)return;try{const r=last.length?last:await search(q);if(r.length)pick(r[0]);else toast('No matches found')}catch(err){toast('Search is offline. Try again.')}}};
 }
 function addPerson(s){
+  if(S.people.length>=MAXP){toast(PARTY);return}
   const joining=S.view==='join',id=rid();
   const nm=$('nm').value.trim()||(joining?'Friend '+(S.people.length+1):S.people.length?'Friend '+(S.people.length+1):'You');
   if(joining||(!S.people.length&&!myId()))setMe(id);
