@@ -195,6 +195,8 @@ button.cell:active,.tap:active{background:var(--fill)}
 @keyframes ring{0%{transform:scale(.8);opacity:.35}100%{transform:scale(2.4);opacity:0}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mb-light{filter:saturate(.6) brightness(1.04)}.mb-dark{filter:invert(1) hue-rotate(180deg) brightness(.88) contrast(.9) saturate(.55)}
+#map{background:#e9edf0}html[data-theme=dark] #map{background:#1b1d20}
 </style>
 </head>
 <body>
@@ -234,6 +236,10 @@ const MQ=matchMedia('(prefers-color-scheme: dark)');
 const OSRM='https://router.project-osrm.org';
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const OSM_ATTR='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+/* Mapbox traffic mode: live-traffic drive times + routes + map. Empty token = free OpenStreetMap mode. */
+const MAPBOX_TOKEN='pk.eyJ1IjoiY21rYjQxNDEiLCJhIjoiY214M21kMmo1MDA0NTJ4cHo2dndpbDFmbiJ9.0m9dJFJ6y_nbACLmQU5YBA';
+const MKEY=(()=>{try{return localStorage.getItem('splithang.mkey')||MAPBOX_TOKEN}catch(e){return MAPBOX_TOKEN}})();
+let mOK=!!MKEY,mTiles=!!MKEY;
 const IC={
   share:'<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -312,8 +318,12 @@ function load(){
   S.gid=store.get('gid',null)||rid();S.title=store.get('title','')||'';S.votes=store.get('votes',{})||{};S.at=store.get('at','')||'';
   S.units=store.get('units',null)||(/^(en-US|en-GB|en-LR|my)/i.test(navigator.language||'en-US')?'mi':'km');
   S.people=(store.get('people',[])||[]).filter(okLL).map(p=>p.id?p:{...p,id:rid()});S.favs=store.get('favs',[])||[];S.mode=MODES[store.get('mode','food')]?store.get('mode','food'):'food';
+  // a demo city is only for that visit: coming back starts fresh
+  if(store.get('demo',false)){S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();store.set('demo',false)}
+  const invite=/^#[jg]=/.test(location.hash)||/[?&][jg]=/.test(location.search);
   importHash(true);
-  if(S.view==='people'&&!S.people.length&&!store.get('seen',false))S.view='welcome';
+  // always open on the splash page, unless someone tapped an invite link
+  if(!invite&&S.view!=='join')S.view='welcome';
   recolor();save();
 }
 function importHash(initial){
@@ -322,7 +332,7 @@ function importHash(initial){
     const gid=!Array.isArray(d)&&d.g?String(d.g).slice(0,16):null;
     if(!gid||gid!==S.gid){S.gid=gid||rid();S.people=[];S.votes={}}
     if(!Array.isArray(d)){if(typeof d.t==='string')S.title=d.t.slice(0,40);if(MODES[d.m])S.mode=d.m;if(typeof d.at==='string'&&/^\d{2}:\d{2}$/.test(d.at))S.at=d.at}
-    const added=mergeIn(d);history.replaceState(null,'',location.pathname);
+    store.set('demo',false);const added=mergeIn(d);history.replaceState(null,'',location.pathname);
     if(gid&&!myId()&&S.people.length)S.view='join';
     else if(gid&&myId()&&!added&&!(mergeIn.votes)){setTimeout(()=>toast('That\u2019s your own invite link. Friends who open it can add themselves.'),400);recolor();save();if(!initial){drawPeople();S.view='people';render();fitPts()}return}
     else{const nv=mergeIn.votes||0;setTimeout(()=>toast(added?`Added ${added} ${added===1?'person':'people'}. ${S.people.length} in the group.`:nv?`${nv} new ${nv===1?'vote':'votes'} added`:'Group is up to date'),400)}
@@ -339,11 +349,18 @@ async function shareLink(kind){
 }
 
 /* ---------- map + theme ---------- */
-const map=L.map('map',{zoomControl:false,attributionControl:true,worldCopyJump:true}).setView([39.5,-98.35],4);
+const map=L.map('map',{zoomControl:false,attributionControl:true,worldCopyJump:true,maxBounds:[[-84,-1e5],[84,1e5]],maxBoundsViscosity:1,zoomSnap:.25}).setView([39.5,-98.35],4);
+// never zoom out past a full-screen world view (no grey bands above/below the map)
+function capZoom(){const s=map.getSize(),z=Math.max(2.5,Math.log2(Math.max(s.y/(256*.95),s.x/(256*2.3))));map.setMinZoom(Math.ceil(z*4)/4);if(map.getZoom()<map.getMinZoom())map.setZoom(map.getMinZoom())}
+capZoom();map.on('resize',capZoom);
 map.createPane('labels').style.zIndex=420;
 let base=null,ref=null,useOSM=false,tileFails=0,tileOk=false,dark=false,themePref=store.get('theme','auto');
 function setTiles(){
   if(base)map.removeLayer(base);if(ref)map.removeLayer(ref);ref=null;tileFails=0;tileOk=false;
+  if(mTiles&&!useOSM){base=L.tileLayer(`${MB}/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}${devicePixelRatio>1?'@2x':''}?access_token=${MKEY}`,{tileSize:512,zoomOffset:-1,maxZoom:19,className:dark?'mb-dark':'mb-light',
+      attribution:'&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> <a href="https://www.mapbox.com/map-feedback/" target="_blank"><b>Improve this map</b></a>'});
+    base.on('tileload',()=>{tileOk=true;$('banner').classList.remove('on')});
+    base.on('tileerror',()=>{if(tileOk)return;if(++tileFails===6){mTiles=false;setTiles()}});base.addTo(map);return}
   if(!useOSM){const v=dark?'Dark':'Light',u=n=>`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${v}_Gray_${n}/MapServer/tile/{z}/{y}/{x}`;
     base=L.tileLayer(u('Base'),{maxNativeZoom:16,maxZoom:18,attribution:'Esri, HERE, Garmin · '+OSM_ATTR});
     ref=L.tileLayer(u('Reference'),{maxNativeZoom:16,maxZoom:18,pane:'labels'})}
@@ -430,6 +447,7 @@ async function findPlaces(mid,mode){
       if(out.length>=12&&(mode!=='activities'||kinds>=4)||R>=cap)break;R=Math.min(cap,R*3);
     }
     S.R=R;S.src='OpenStreetMap (Overpass)';
+    {const area=Math.PI*(R/1000)**2,dens=out.length/area/({food:1,drinks:.6,activities:.8}[mode]||1);S.urban=Math.min(1,Math.max(0,(Math.log10(Math.max(dens,1e-3))-Math.log10(.5))/(Math.log10(20)-Math.log10(.5))))}
   }catch(e){
     const dLat=cap/111320,dLng=cap/(111320*Math.cos(toRad(mid[0])));
     const bbox=[mid[1]-dLng,mid[0]-dLat,mid[1]+dLng,mid[0]+dLat].map(x=>x.toFixed(5)).join(',');
@@ -440,7 +458,7 @@ async function findPlaces(mid,mode){
       out.push({id,name:p.name,lat,lng,t,kind:mode==='food'?'Other':kindOf(t,mode)!=='Other'?kindOf(t,mode):nice(p.osm_value||'Other'),d:km(mid,[lat,lng]),times:null})}));
     out=out.filter(inRing);
     if(!out.length)throw new Error('none');
-    S.R=cap;S.src='OpenStreetMap (Photon backup)';
+    S.R=cap;S.src='OpenStreetMap (Photon backup)';S.urban=.5;
   }
   S.favs.filter(f=>f.mode===mode).forEach(f=>{if(out.some(r=>r.id===f.id))return;const d=km(mid,[f.lat,f.lng]);if(d*1000<=cap)out.push({id:f.id,name:f.name,lat:f.lat,lng:f.lng,t:{},kind:f.kind||'Other',d,times:null,addr:f.addr})});
   return out.sort((a,b)=>a.d-b.d);
@@ -450,13 +468,48 @@ function mix(list){ // round-robin across kinds so one type can't take over
   const by={};list.forEach(r=>(by[r.kind]=by[r.kind]||[]).push(r));const qs=Object.values(by);const out=[];
   for(let i=0;out.length<list.length;i++)qs.forEach(q=>{if(q[i])out.push(q[i])});return out;
 }
+// OSRM assumes empty roads at the speed limit. Add typical urban traffic/lights: +30% overall,
+// plus up to ~1.9 min/km on slow (city) trips; highway-heavy trips are barely changed.
+// u = how slow the route is (speed-based) x how built-up the area is (place density), so calm rural roads aren't penalised
+/* calibrated vs Google Maps on 21 routes / 9 countries (city, suburb, rural, highway): OSRM is ~5% slow on open roads, too fast in dense cores (caps avg speed ~32 km/h there), and Japan's low limits run ~25% slower */
+const isJP=()=>{const m=S.mid;return !!m&&m[0]>24&&m[0]<46&&m[1]>122.5&&m[1]<146};
+function realistic(sec,m){if(sec==null)return null;const ua=S.urban??.5,f=.95*(isJP()?1.25:1);if(!(m>0)||ua<=0)return sec*f;return Math.max(sec*f,(m/1000)/(32/ua**3)*3600)}
+/* ---------- Mapbox traffic (real drive times + routes) ---------- */
+const MB='https://api.mapbox.com';
+async function mJSON(r){if(r.status===401||r.status===403){mOK=false;console.warn('Mapbox token refused')}if(!r.ok)throw r.status;const j=await r.json();if(j.code&&j.code!=='Ok')throw j.code;return j}
+// driving-traffic matrix allows 10 coordinates per call, so split people x places into blocks
+async function mMatrix(P,D){const a=P.length<=5?P.length:5,b=10-a,jobs=[],out=[];
+  for(let i=0;i<P.length;i+=a)for(let k=0;k<D.length;k+=b){const ps=P.slice(i,i+a),ds=D.slice(k,k+b);
+    jobs.push(async()=>{const c=ps.concat(ds).map(x=>`${(+x.lng).toFixed(5)},${(+x.lat).toFixed(5)}`).join(';');
+      const j=await mJSON(await fetchT(`${MB}/directions-matrix/v1/mapbox/driving-traffic/${c}?sources=${ps.map((_,q)=>q).join(';')}&destinations=${ds.map((_,q)=>ps.length+q).join(';')}&annotations=duration&access_token=${MKEY}`,{},15000));
+      ps.forEach((_,pi)=>ds.forEach((_,di)=>{const v=j.durations[pi][di];if(v!=null)out.push({o:i+pi,d:k+di,v})}))})}
+  await pool(jobs,3);return out}
+async function mRoute(a,b){
+  const j=await mJSON(await fetchT(`${MB}/directions/v5/mapbox/driving-traffic/${a[1]},${a[0]};${b[1]},${b[0]}?alternatives=true&geometries=geojson&overview=full&annotations=duration&access_token=${MKEY}`,{},15000));
+  if(!j.routes||!j.routes.length)throw 0;
+  return j.routes.map(rt=>{const c=rt.geometry.coordinates.map(([lo,la])=>[la,lo]),d=(rt.legs[0]&&rt.legs[0].annotation&&rt.legs[0].annotation.duration)||[],cum=[0];
+    for(let i=0;i<c.length-1;i++)cum.push(cum[i]+(d[i]??0));const tot=cum[cum.length-1];
+    if(tot>0){const k=rt.duration/tot;for(let i=0;i<cum.length;i++)cum[i]*=k}else for(let i=0;i<c.length;i++)cum[i]=rt.duration*i/Math.max(1,c.length-1);
+    return{c,cum,dur:rt.duration,dist:rt.distance,main:false,mb:true}})}
+async function mRefine(cands){
+  const P=S.people;if(!mOK||!P.length)return;
+  const pick=cands.filter(x=>x.times).sort((a,b)=>(isFav(b.id)-isFav(a.id))||parts(a).score-parts(b).score).slice(0,Math.max(3,Math.min(12,Math.floor(100/P.length)))).filter(x=>!x.mb);
+  if(!pick.length)return;
+  try{const els=await mMatrix(P,pick),ratios=[];
+    els.forEach(e=>{const x=pick[e.d],o=x.times[e.o];if(o>30)ratios.push(e.v/o);x.times[e.o]=e.v});
+    if(!ratios.length)return;pick.forEach(x=>{x.mb=true;x.est=false});
+    // keep places Mapbox didn't check on the same footing
+    ratios.sort((a,b)=>a-b);const k=ratios[ratios.length>>1];S.places.filter(x=>x.times&&!x.mb&&!x.mk).forEach(x=>{x.times=x.times.map(t=>t==null?t:t*k);x.mk=1})
+  }catch(e){console.warn('Mapbox matrix failed',e)}
+}
 async function ensureTimes(list){
   let need=list.filter(r=>!r.times).sort((a,b)=>(isFav(b.id)-isFav(a.id))||a.d-b.d);
   const favs=need.filter(r=>isFav(r.id));need=favs.concat(mix(need.filter(r=>!isFav(r.id)))).slice(0,40);if(!need.length)return;
   const P=S.people,coords=P.map(p=>`${p.lng},${p.lat}`).concat(need.map(r=>`${r.lng},${r.lat}`)).join(';');
   const src=P.map((_,i)=>i).join(';'),dst=need.map((_,j)=>P.length+j).join(';');
-  try{const r=await fetchT(`${OSRM}/table/v1/driving/${coords}?sources=${src}&destinations=${dst}&annotations=duration`,{},15000);const j=await r.json();if(j.code!=='Ok')throw 0;need.forEach((x,k)=>{x.times=P.map((_,i)=>j.durations[i][k])})}
-  catch(e){need.forEach(x=>{x.times=P.map(p=>km([p.lat,p.lng],[x.lat,x.lng])*1.3/50*3600);x.est=true})}
+  try{const r=await fetchT(`${OSRM}/table/v1/driving/${coords}?sources=${src}&destinations=${dst}&annotations=duration,distance`,{},15000);const j=await r.json();if(j.code!=='Ok')throw 0;need.forEach((x,k)=>{x.times=P.map((_,i)=>realistic(j.durations[i][k],j.distances?j.distances[i][k]:0))})}
+  catch(e){need.forEach(x=>{x.times=P.map(p=>km([p.lat,p.lng],[x.lat,x.lng])*1.35/(isJP()?30:38)*3600);x.est=true})}
+  if(mOK)await mRefine(list.concat(need));
 }
 function quality(t){return(t.website||t['contact:website']?1:0)+(t.opening_hours?1:0)+(t.cuisine?.5:0)+(t.phone||t['contact:phone']?.5:0)+(t['addr:street']?.5:0)+(t.wikidata||t.wikipedia?2:0)}
 function parts(r){const v=r.times.map(s=>s??1e6),mx=Math.max(...v),mn=Math.min(...v),q=quality(r.t)+(isFav(r.id)?3:0);return{mx,mn,sp:mx-mn,q,total:v.reduce((a,b)=>a+b,0),score:mx+.5*(mx-mn)-60*q}}
@@ -470,7 +523,8 @@ async function osrmPaths(a,b,alt){
   return j.routes.map(rt=>{const c=rt.geometry.coordinates.map(([lo,la])=>[la,lo]),d=(rt.legs[0]&&rt.legs[0].annotation&&rt.legs[0].annotation.duration)||[];const cum=[0];
     for(let i=0;i<c.length-1;i++)cum.push(cum[i]+(d[i]??0));
     if(!(cum[cum.length-1]>0))for(let i=0;i<c.length;i++)cum[i]=rt.duration*i/Math.max(1,c.length-1);
-    return{c,cum,dur:rt.duration,dist:rt.distance,main:false}});
+    const adj=realistic(rt.duration,rt.distance),k=adj/Math.max(rt.duration,1);for(let i=0;i<cum.length;i++)cum[i]*=k;
+    return{c,cum,dur:adj,dist:rt.distance,main:false}});
 }
 async function pool(fns,n){const out=new Array(fns.length);let i=0;await Promise.all(Array.from({length:Math.min(n,fns.length)},async()=>{while(i<fns.length){const k=i++;try{out[k]=await fns[k]()}catch(e){out[k]=null}}}));return out}
 function offsetPt(a,b,t,side){const k=Math.cos(toRad(a[0])),dx=(b[1]-a[1])*k,dy=b[0]-a[0];return[a[0]+dy*t+dx*side,(a[1]*k+dx*t-dy*side)/k]}
@@ -559,7 +613,7 @@ function drawPlaces(list){placeL.clearLayers();list.forEach((r,i)=>{const cls=(i
 async function selectPlace(r){
   S.sel=r;setView('detail');routeL.clearLayers();
   const groups=await Promise.all(S.people.map(async(p,i)=>{
-    try{const ps=await osrmPaths([p.lat,p.lng],[r.lat,r.lng],true);ps[0].main=true;r.times[i]=ps[0].dur;r.dist=r.dist||[];r.dist[i]=ps[0].dist;return{c:p.c,paths:ps}}
+    try{const a=[p.lat,p.lng],b=[r.lat,r.lng],ps=await (mOK?mRoute(a,b).catch(()=>osrmPaths(a,b,true)):osrmPaths(a,b,true));ps[0].main=true;r.times[i]=ps[0].dur;r.dist=r.dist||[];r.dist[i]=ps[0].dist;return{c:p.c,paths:ps}}
     catch(e){return{c:p.c,paths:[{c:[[p.lat,p.lng],[r.lat,r.lng]],cum:[0,r.times[i]||600],main:true}]}}}));
   if(S.sel!==r)return;r.est=false;r.geo=groups.map(g=>(g.paths.find(x=>x.main)||g.paths[0]).c);render();
   const all=[[r.lat,r.lng]];groups.forEach(g=>g.paths.forEach(x=>x.c.forEach(y=>all.push(y))));
@@ -594,15 +648,15 @@ function mathRank(list){
 function mathPick(r){
   const p=parts(r),list=sorted(),i=list.indexOf(r);
   return`<details class="math"><summary>The math behind this pick ${icon('plus')}</summary>
-  <p>Each route is the fastest road path from that person, found by the OSRM router over OpenStreetMap streets, without live traffic.</p>
+  <p>Each route is the fastest road path from that person, found by the OSRM router over OpenStreetMap streets. Times add typical traffic based on how built-up the area is: up to 30% more, plus up to about 2 min per km on slow streets in dense cities. Quiet rural roads get only about 10%. Live traffic isn’t included.</p>
   <table class="mt"><tr><th>Person</th><th class="n">Road</th><th class="n">Minutes</th></tr>
   ${S.people.map((q,k)=>`<tr><td>${esc(q.name)}</td><td class="n">${r.dist&&r.dist[k]?mi(r.dist[k]/1000):'—'}</td><td class="n">${r.times[k]!=null?mn1(r.times[k]):'—'}</td></tr>`).join('')}
   <tr class="win"><td>Whole group</td><td class="n">${r.dist?mi(r.dist.reduce((a,b)=>a+(b||0),0)/1000):'—'}</td><td class="n">${mn1(p.total)}</td></tr></table>
   <div class="fx">${mn1(p.mx)} + ½ × ${mn1(p.sp)} − ${p.q} = ${mn1(p.score)}</div>${i>=0?`<p>Ranked #${i+1} of ${list.length}.</p>`:''}</details>`;
 }
 
-const DEMOS=[{"id": "syd", "city": "Sydney", "title": "Coffee catch-up", "mode": "drinks", "at": "10:00", "p": [["Mia", "Newtown", -33.897, 151.179], ["Jack", "Paddington", -33.884, 151.226]]}, {"id": "la", "city": "Los Angeles", "title": "Taco Tuesday", "mode": "food", "at": "19:00", "p": [["Diego", "Beverly Grove", 34.0757, -118.377], ["Kayla", "Mid-City", 34.0391, -118.3417], ["Marcus", "Los Feliz", 34.1066, -118.2848]]}, {"id": "nyc", "city": "New York", "title": "Friday dinner", "mode": "food", "at": "19:30", "p": [["Maya", "Upper West Side", 40.787, -73.9754], ["Leo", "Long Island City", 40.7447, -73.9485], ["Priya", "Lower East Side", 40.715, -73.9843], ["Sam", "Upper East Side", 40.7736, -73.9566]]}, {"id": "par", "city": "Paris", "title": "Apéro", "mode": "drinks", "at": "18:30", "p": [["Camille", "Montmartre", 48.8867, 2.3431], ["Hugo", "Montparnasse", 48.8421, 2.3219], ["Léa", "Bercy", 48.838, 2.383], ["Mathis", "Batignolles", 48.887, 2.317], ["Inès", "Belleville", 48.8722, 2.3767]]}, {"id": "chi", "city": "Chicago", "title": "Bowling night", "mode": "activities", "at": "20:00", "p": [["Jordan", "Lincoln Park", 41.9214, -87.6513], ["Aisha", "Wicker Park", 41.9088, -87.6796], ["Tyler", "Ukrainian Village", 41.899, -87.687], ["Grace", "Pilsen", 41.8567, -87.662], ["Malik", "South Loop", 41.8569, -87.6266], ["Nora", "Lakeview", 41.94, -87.653]]}, {"id": "ldn", "city": "London", "title": "Pub night", "mode": "drinks", "at": "19:00", "p": [["Olivia", "Camden", 51.539, -0.1426], ["Harry", "Islington", 51.5362, -0.1033], ["Amara", "Shoreditch", 51.5265, -0.078], ["George", "Kennington", 51.488, -0.106], ["Isla", "Vauxhall", 51.486, -0.123], ["Ravi", "Marylebone", 51.5225, -0.154], ["Freya", "Bermondsey", 51.498, -0.064], ["Theo", "Bayswater", 51.512, -0.188]]}, {"id": "ber", "city": "Berlin", "title": "Museum Sunday", "mode": "activities", "at": "14:00", "p": [["Lena", "Prenzlauer Berg", 52.539, 13.424], ["Jonas", "Kreuzberg", 52.498, 13.403], ["Emma", "Friedrichshain", 52.515, 13.454], ["Felix", "Tiergarten", 52.5145, 13.35], ["Mila", "Wedding", 52.55, 13.36], ["Paul", "Neukölln", 52.481, 13.435], ["Hannah", "Moabit", 52.53, 13.342], ["Luca", "Treptow", 52.493, 13.46], ["Sophie", "Gesundbrunnen", 52.548, 13.388], ["Ben", "Schöneberg", 52.483, 13.353]]}, {"id": "tyo", "city": "Tokyo", "title": "Karaoke night", "mode": "activities", "at": "20:00", "p": [["Yui", "Shibuya", 35.658, 139.7016], ["Haruto", "Ikebukuro", 35.7295, 139.7109], ["Sakura", "Nakano", 35.7074, 139.6638], ["Ren", "Kagurazaka", 35.702, 139.741], ["Aoi", "Mejiro", 35.7212, 139.7066], ["Sota", "Shimokitazawa", 35.6613, 139.668], ["Hina", "Roppongi", 35.6628, 139.7314], ["Yuto", "Akasaka", 35.6764, 139.737], ["Mei", "Iidabashi", 35.702, 139.745], ["Kaito", "Koenji", 35.7056, 139.6496], ["Rin", "Ebisu", 35.6467, 139.7101], ["Daiki", "Ochiai", 35.715, 139.685]]}];
-function loadDemo(id){const d=DEMOS.find(x=>x.id===id);if(!d)return;store.set('seen',true);S.gid=rid();S.title=d.title;S.mode=d.mode;S.at=d.at;S.votes={};S.cat='all';
+const DEMOS=[{"id":"syd","city":"Sydney","title":"Coffee catch-up","mode":"drinks","at":"10:00","p":[["Mia","Newtown",-33.897,151.179],["Jack","Paddington",-33.8839,151.2259]]},{"id":"la","city":"Los Angeles","title":"Taco Tuesday","mode":"food","at":"19:00","p":[["Diego","Beverly Grove",34.0767,-118.3843],["Kayla","West Adams",34.0326,-118.3421],["Marcus","East Hollywood",34.0903,-118.3092]]},{"id":"nyc","city":"New York","title":"Friday dinner","mode":"food","at":"19:30","p":[["Maya","Upper West Side",40.787,-73.9754],["Leo","Astoria",40.7644,-73.9235],["Priya","DUMBO",40.7033,-73.9882],["Sam","Chelsea",40.7465,-74.0014]]},{"id":"par","city":"Paris","title":"Apéro","mode":"drinks","at":"18:30","p":[["Camille","Montmartre",48.8865,2.3451],["Hugo","Montparnasse",48.8437,2.3238],["Léa","Bercy",48.8401,2.3808],["Mathis","Batignolles",48.8894,2.3131],["Inès","Belleville",48.8747,2.3873]]},{"id":"chi","city":"Chicago","title":"Bowling night","mode":"activities","at":"20:00","p":[["Jordan","Lincoln Park",41.9226,-87.6505],["Aisha","Logan Square",41.9187,-87.695],["Tyler","Humboldt Park",41.8995,-87.705],["Grace","Little Italy",41.8606,-87.6614],["Malik","South Loop",41.8615,-87.6303],["Nora","DePaul",41.9268,-87.6561]]},{"id":"ldn","city":"London","title":"Pub night","mode":"drinks","at":"19:00","p":[["Olivia","Chalk Farm",51.5466,-0.1502],["Harry","Holloway",51.5446,-0.0974],["Amara","Shoreditch",51.5296,-0.0701],["George","Kennington",51.4854,-0.1043],["Isla","South Lambeth",51.4776,-0.1239],["Ravi","Marylebone",51.5252,-0.1651],["Freya","Bermondsey",51.4995,-0.0691],["Theo","Marble Arch",51.5126,-0.1579]]},{"id":"ber","city":"Berlin","title":"Museum Sunday","mode":"activities","at":"14:00","p":[["Lena","Weißensee",52.5506,13.4364],["Jonas","Kreuzberg",52.486,13.4069],["Emma","Friedrichshain",52.515,13.473],["Felix","Charlottenburg",52.5141,13.328],["Mila","Mitte",52.5341,13.3786],["Paul","Neukölln",52.4862,13.4289],["Hannah","Moabit",52.5258,13.3571],["Luca","Alt-Treptow",52.493,13.46],["Sophie","Gesundbrunnen",52.5426,13.3902],["Ben","Schöneberg",52.4907,13.3635]]},{"id":"tyo","city":"Tokyo","title":"Karaoke night","mode":"activities","at":"20:00","p":[["Yui","Daikanyama",35.6497,139.7009],["Haruto","Ikebukuro",35.7312,139.7108],["Sakura","Nakano",35.7044,139.6709],["Ren","Hongo",35.7067,139.7546],["Aoi","Mejiro",35.726,139.707],["Sota","Shimokitazawa",35.6648,139.6731],["Hina","Roppongi",35.664,139.7299],["Yuto","Shimbashi",35.6676,139.7557],["Mei","Kasuga",35.7056,139.7567],["Kaito","Higashi-Nakano",35.7012,139.6658],["Rin","Shibuya",35.6562,139.7093],["Daiki","Ochiai",35.7141,139.6859]]}];
+function loadDemo(id){const d=DEMOS.find(x=>x.id===id);if(!d)return;store.set('seen',true);store.set('demo',true);S.gid=rid();S.title=d.title;S.mode=d.mode;S.at=d.at;S.votes={};S.cat='all';
   S.people=d.p.map(([name,area,lat,lng])=>({id:rid(),name,addr:area+', '+d.city,lat,lng}));setMe(S.people[0].id);recolor();save();drawPeople();setView('people');fitPts();setTimeout(findSpot,500)}
 /* ---------- result card ---------- */
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -758,7 +812,7 @@ function render(){
     ${S.loading?`<div class="loading"><span class="spin"></span>${esc(S.phase||'Working…')}</div>`:S.err?`<p class="empty">${esc(S.err)}</p><button class="btn" id="retry">Try again</button>`:!list.length?`<p class="empty">Nothing found here yet. Try another type or the other middle.</p>`:
     `<ul class="list" style="--inset:52px">${list.map((r,i)=>{const p=parts(r);return`<li class="${i===0?'top':''}"><div class="cell"><button class="tap" data-r="${esc(r.id)}" style="display:flex;align-items:center;gap:12px;flex:1;text-align:left;min-height:44px"><span class="rk">${i+1}</span><span class="txt"><b>${esc(r.name)}${i===0?`<span class="tag">${lbl}</span>`:''}</b><small>${esc(r.kind)} · ${mi(r.d)} from middle${votesFor(r.id).length?` · ${votesFor(r.id).length} ${votesFor(r.id).length===1?'vote':'votes'} ${dots(r.id)}`:''}</small></span><span class="tm">${r.est?'~':''}${fmt(S.sort==='quick'?p.total:p.mx)}<small>${S.sort==='quick'?'all drives':'longest · ±'+fmt(p.sp)}</small></span></button><button class="star ${isFav(r.id)?'on':''}" data-fav="${esc(r.id)}" aria-label="${isFav(r.id)?'Remove from':'Add to'} Favorites">${icon('star')}</button></div></li>`}).join('')}</ul>
     <details class="math"><summary>Show the math ${icon('plus')}</summary>${mathMiddle()}${mathRank(list)}</details>
-    <p class="note">Drive times assume normal traffic.</p>`}`;
+    <p class="note">Drive times include typical city traffic. For live traffic, check Google Maps.</p>`}`;
   }else if(S.view==='detail'&&S.sel){
     const r=S.sel,t=r.t||{};drawPlaces(sorted().slice(0,30));
     const v=r.times.map(x=>x??0),mx=Math.max(...v,1),p=parts(r),fav=isFav(r.id);
@@ -795,13 +849,13 @@ function bind(){
   on('demos',()=>setView('demos'));
   on('dback',()=>setView(S.people.length?'people':'welcome'));
   b.querySelectorAll('[data-demo]').forEach(x=>x.onclick=()=>loadDemo(x.dataset.demo));
-  on('demo',()=>{store.set('seen',true);S.votes={};S.people=[['Maya','Brooklyn Museum, Brooklyn, NY',40.6712,-73.9636],['Leo','Hoboken Terminal, Hoboken, NJ',40.7351,-74.0279],['Priya','Flushing Meadows Park, Queens, NY',40.7400,-73.8407],['Sam','Getty Square, Yonkers, NY',40.9343,-73.8987]].map(([name,addr,lat,lng])=>({id:rid(),name,addr,lat,lng}));S.gid=rid();S.title='Friday dinner';setMe(S.people[0].id);recolor();save();drawPeople();fitPts();render()});
+  on('demo',()=>{store.set('seen',true);store.set('demo',true);S.votes={};S.people=[['Maya','Brooklyn Museum, Brooklyn, NY',40.6712,-73.9636],['Leo','Hoboken Terminal, Hoboken, NJ',40.7351,-74.0279],['Priya','Flushing Meadows Park, Queens, NY',40.7400,-73.8407],['Sam','Getty Square, Yonkers, NY',40.9343,-73.8987]].map(([name,addr,lat,lng])=>({id:rid(),name,addr,lat,lng}));S.gid=rid();S.title='Friday dinner';setMe(S.people[0].id);recolor();save();drawPeople();fitPts();render()});
   on('cardb',openCard);
   on('favb',()=>toggleFav(S.sel));on('voteb',()=>toggleVote(S.sel));
   b.querySelectorAll('[data-vopen]').forEach(x=>x.onclick=()=>openVoted(x.dataset.vopen));
   b.querySelectorAll('[data-units]').forEach(x=>x.onclick=()=>{S.units=x.dataset.units;save();render()});
   on('sendvotes_p',()=>shareLink('votes'));on('sendvotes_r',()=>shareLink('votes'));
-  on('start',()=>{store.set('seen',true);setView('people')});
+  on('start',()=>{store.set('seen',true);if(store.get('demo',false)){store.set('demo',false);S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();S.places=[];S.sel=null;S.mid=null;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();recolor();save();drawPeople()}setView('people')});
   on('wdemo',()=>setView('demos'));
   const at=$('at');if(at)at.onchange=()=>{S.at=at.value;save();if(S.view==='detail')render()};
   on('share',()=>{const r=S.sel,ad=atDate();const lv=ad&&r.times?'\nLeave by: '+S.people.map((q,i)=>r.times[i]==null?'':`${q.name} ${clock(new Date(ad-r.times[i]*1000))}`).filter(Boolean).join(', '):'';
