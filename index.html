@@ -218,6 +218,26 @@ button.cell:active,.tap:active{background:var(--fill)}
 .locrow{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:12px 0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-align:left}.locrow svg{width:18px;height:18px}
 .sugmsg{color:var(--ink2);font-size:15px;padding:12px 0!important;display:flex;align-items:center;gap:10px}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);border-top-color:var(--accent);animation:spn .7s linear infinite;display:inline-block}@keyframes spn{to{transform:rotate(360deg)}}
+.invp{position:relative;max-width:460px!important;padding:8px 18px calc(20px + env(safe-area-inset-bottom))!important;animation:pop .4s cubic-bezier(.32,1.3,.5,1)}
+.invx{position:absolute;right:12px;top:10px;width:32px;height:32px;border-radius:50%;border:0;background:var(--fill,rgba(120,120,128,.16));color:var(--ink2);font-size:22px;line-height:1;cursor:pointer;z-index:2}
+.invhero svg{display:block;width:100%;height:auto;max-height:130px;margin:6px 0 2px}
+.ihr{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:3 9;animation:ihdash 1.2s linear infinite}@keyframes ihdash{to{stroke-dashoffset:-24}}
+.ihp{animation:ihdrop .6s cubic-bezier(.32,1.4,.5,1) both}.ihp.p2{animation-delay:.12s}.ihp.p3{animation-delay:.24s}.ihp.p4{animation-delay:.36s}@keyframes ihdrop{from{opacity:0;transform:translateY(-18px)}}
+.ihheart{transform-origin:160px 70px;animation:ihbeat 1.6s ease-in-out infinite}@keyframes ihbeat{0%,100%{transform:scale(1)}12%{transform:scale(1.14)}24%{transform:scale(1)}36%{transform:scale(1.08)}}
+.ihglow{transform-origin:160px 70px;animation:ihglow 1.6s ease-out infinite}@keyframes ihglow{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
+.ihc{animation:ihtw 2.4s ease-in-out infinite}@keyframes ihtw{50%{opacity:.35}}
+.invp h3{text-align:center;font-size:24px;letter-spacing:-.02em;margin:2px 0 4px}.invsub{text-align:center;color:var(--ink2);font-size:15px;margin:0 6px 14px;line-height:1.4}
+.linkbox{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:6px 6px 6px 14px;margin:0 0 14px}
+.linkbox span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:15px}
+#shcp{border:0;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:15px;padding:10px 16px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:background .2s,transform .15s}#shcp:active{transform:scale(.95)}#shcp.ok{background:#30D158}
+.apps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:6px}@media(max-width:400px){.apps{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px 0;color:var(--ink);font:inherit;font-size:12px;font-weight:500;text-decoration:none;cursor:pointer}.app[hidden]{display:none}
+.app .ai{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.12);transition:transform .15s}.app:hover .ai{transform:translateY(-2px)}.app:active .ai{transform:scale(.92)}.app .ai svg{width:24px;height:24px}
+.qrbox{background:#fff;border-radius:16px;padding:12px;margin:10px auto 4px;text-align:center;max-width:240px;animation:pop .3s ease}.qrbox svg{width:100%;height:auto;display:block}.qrbox small{display:block;color:#555;font-size:12px;margin-top:6px}
+.whoin{margin-top:12px;text-align:center}.whoin:empty{display:none}.whoav{display:flex;justify-content:center;margin-bottom:6px}.whoav span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;border:3px solid var(--sheet,#fff);margin-left:-8px}
+.whoav .wait{background:var(--fill,rgba(120,120,128,.2));color:var(--ink2);font-size:18px;animation:livepulse 1.4s ease-in-out infinite}.whoin small{color:var(--ink2);font-size:13px}
+.vh{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
+.cf{position:fixed;z-index:2000;width:8px;height:10px;border-radius:2px;pointer-events:none;animation:cf 1.1s cubic-bezier(.2,.7,.4,1) forwards}@keyframes cf{to{transform:translate(var(--dx),calc(var(--dy) + 260px)) rotate(var(--r));opacity:0}}
 </style>
 </head>
 <body>
@@ -242,9 +262,28 @@ button.cell:active,.tap:active{background:var(--fill)}
 <h2 id="oopsh">This hangout wasn’t meant to be</h2><p id="oopsp"></p>
 <button class="btn" id="oopsa" type="button">Edit the group</button><button class="btn sec" id="oopsb" type="button">Close</button></div></div>
 <div class="cardv" id="cardv" role="dialog" aria-modal="true" aria-label="Result card"><div class="pn"><img id="cardimg" alt="SplitHang result card"><div class="row2"><button class="btn" id="cardshare" type="button">Share</button><a class="btn sec" id="cardsave" download="splithang.png">Save image</a></div><button class="link" id="cardx" type="button">Done</button></div></div>
-<div class="shr" id="shr" role="dialog" aria-modal="true" aria-label="Share"><div class="pn"><h3>Send to the group</h3><textarea id="shrt" readonly></textarea>
-<div class="opts"><a id="shsms" href="#">Messages</a><a id="shwa" href="#" target="_blank" rel="noopener">WhatsApp</a><button id="shcp" type="button">Copy</button></div>
-<button class="btn sec" id="shx" type="button">Done</button></div></div>
+<div class="shr" id="shr" role="dialog" aria-modal="true" aria-label="Invite"><div class="pn invp">
+<button class="invx" id="shx" type="button" aria-label="Close">×</button>
+<div class="invhero" aria-hidden="true"><svg viewBox="0 0 320 130"><defs><radialGradient id="ihg"><stop offset="0" stop-color="#FF2D55" stop-opacity=".35"/><stop offset="1" stop-color="#FF2D55" stop-opacity="0"/></radialGradient></defs>
+<path class="ihr r1" d="M38 30 C90 40 120 60 160 70" stroke="#0A84FF"/><path class="ihr r2" d="M285 26 C240 40 200 58 160 70" stroke="#FF375F"/><path class="ihr r3" d="M60 118 C100 100 130 86 160 72" stroke="#30D158"/><path class="ihr r4" d="M280 116 C240 102 200 86 160 72" stroke="#FF9F0A"/>
+<circle class="ihglow" cx="160" cy="70" r="40" fill="url(#ihg)"/>
+<g class="ihp p1"><circle cx="38" cy="30" r="13" fill="#0A84FF" stroke="#fff" stroke-width="3"/></g><g class="ihp p2"><circle cx="285" cy="26" r="13" fill="#FF375F" stroke="#fff" stroke-width="3"/></g><g class="ihp p3"><circle cx="60" cy="118" r="13" fill="#30D158" stroke="#fff" stroke-width="3"/></g><g class="ihp p4"><circle cx="280" cy="116" r="13" fill="#FF9F0A" stroke="#fff" stroke-width="3"/></g>
+<g class="ihheart"><circle cx="160" cy="70" r="22" fill="#FF2D55" stroke="#fff" stroke-width="4"/><path transform="translate(148 59) scale(1)" d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#fff"/></g>
+<g class="ihc"><circle cx="120" cy="30" r="3.5" fill="#FFD60A"/><circle cx="205" cy="104" r="3" fill="#64D2FF"/><rect x="214" y="40" width="7" height="7" rx="2" fill="#BF5AF2"/><rect x="100" y="96" width="6" height="6" rx="2" fill="#FFD60A"/><circle cx="235" cy="70" r="2.5" fill="#FF375F"/></g></svg></div>
+<h3 id="shh">Get the crew in! 🎉</h3><p class="invsub" id="shsub"></p>
+<div class="linkbox"><span id="shurl"></span><button id="shcp" type="button">Copy invite</button></div>
+<div class="apps">
+<a id="shsms" class="app" href="#"><span class="ai" style="background:#34C759"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.4A8 8 0 1 1 21 12z"/></svg></span>Messages</a>
+<a id="shwa" class="app" href="#" target="_blank" rel="noopener"><span class="ai" style="background:#25D366"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.4A8 8 0 1 1 21 12z"/><path d="M9.5 9.5c0 3 2 5 5 5l1-1.2-1.6-.8-.7.7c-.8-.3-1.9-1.4-2.2-2.2l.7-.7-.8-1.6z"/></svg></span>WhatsApp</a>
+<a id="shtg" class="app" href="#" target="_blank" rel="noopener"><span class="ai" style="background:#2AABEE"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/><path d="m9 13 8-6"/></svg></span>Telegram</a>
+<a id="shem" class="app" href="#"><span class="ai" style="background:#FF9F0A"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>Email</a>
+<button id="shqr" class="app" type="button"><span class="ai" style="background:#5E5CE6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg></span>QR code</button>
+<button id="shmore" class="app" type="button"><span class="ai" style="background:#8E8E93"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.3" fill="#fff"/><circle cx="12" cy="12" r="1.3" fill="#fff"/><circle cx="18" cy="12" r="1.3" fill="#fff"/></svg></span>More</button>
+</div>
+<div class="qrbox" id="qrbox" hidden></div>
+<div class="whoin" id="shwho"></div>
+<textarea id="shrt" readonly class="vh" aria-hidden="true" tabindex="-1"></textarea>
+</div></div>
 <div class="banner glass" id="banner" role="alert"><b>Live map data is blocked here.</b> This preview can't load streets or places. Open SplitHang from its website in Safari or Chrome and everything loads.</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -310,9 +349,27 @@ let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.a
 function blocked(){$('banner').classList.add('on')}
 function legacyCopy(text){const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
 async function copy(text,msg){try{if(!navigator.clipboard||!window.isSecureContext)throw 0;await navigator.clipboard.writeText(text);toast(msg)}catch(e){if(legacyCopy(text))toast(msg);else openShare(text)}}
-function openShare(text){$('shrt').value=text;$('shsms').href=(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'sms:&body=':'sms:?body=')+encodeURIComponent(text);$('shwa').href='https://wa.me/?text='+encodeURIComponent(text);$('shr').classList.add('on')}
+let SH={text:'',url:'',kind:'invite'};
+function openShare(text,url,kind){url=url||(String(text).match(/https?:\/\/\S+/)||[''])[0];SH={text,url,kind:kind||'other'};$('shrt').value=text;
+  const H={invite:['Get the crew in! 🎉','Friends tap the link, add where they’re coming from, and pop onto your map live.'],back:['You’re in! 🙌','Let everyone know you joined. The group updates live for anyone who has the link.'],votes:['Rally the votes 🗳️','Share the picks so the rest of the crew can weigh in.'],other:['Send it to the group 💬','']}[SH.kind]||['Send it to the group 💬',''];
+  $('shh').textContent=H[0];$('shsub').textContent=H[1];$('shsub').hidden=!H[1];
+  $('shurl').textContent=url?url.replace(/^https?:\/\//,'').replace(/#.*$/,'')+(url.includes('#')?'#…':''):text.slice(0,60)+'…';
+  const enc=encodeURIComponent(text);$('shsms').href=(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'sms:&body=':'sms:?body=')+enc;$('shwa').href='https://wa.me/?text='+enc;
+  $('shtg').href='https://t.me/share/url?url='+encodeURIComponent(url||'')+'&text='+encodeURIComponent(text.replace(url,'').trim());$('shem').href='mailto:?subject='+encodeURIComponent(S.title?`Join “${S.title}” on SplitHang`:'Join our hangout on SplitHang')+'&body='+enc;
+  $('shqr').hidden=!url;$('qrbox').hidden=true;$('qrbox').innerHTML='';const c=$('shcp');c.classList.remove('ok');c.textContent=url?'Copy invite':'Copy';
+  const ppl=S.people.slice(0,8);$('shwho').innerHTML=SH.kind==='invite'?`<div class="whoav">${ppl.map(p=>`<span style="background:${p.c}">${esc(initials(p.name))}</span>`).join('')}<span class="wait">+</span></div><small>${S.people.length?`${S.people.length} in so far${LV.ready?' · <b>live</b>':''}. Waiting on the rest of the crew…`:'Waiting on the crew…'}</small>`:'';
+  $('shr').classList.add('on');if(SH.kind==='invite')confetti($('shr').querySelector('.invhero'),14)}
+function confetti(el,n=24){if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect(),C=['#0A84FF','#FF375F','#30D158','#FFD60A','#BF5AF2','#FF9F0A'];
+  for(let i=0;i<n;i++){const d=document.createElement('i');d.className='cf';d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${C[i%C.length]};--dx:${(Math.random()-.5)*320}px;--dy:${-60-Math.random()*160}px;--r:${Math.random()*540}deg;animation-delay:${Math.random()*80}ms`;document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}}
+async function showQR(){const b=$('qrbox');if(!b.hidden){b.hidden=true;return}b.hidden=false;b.innerHTML='<span class="spin"></span>';
+  try{if(!window.qrcode)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+    const q=qrcode(0,'L');q.addData(SH.url);q.make();b.innerHTML=q.createSvgTag({cellSize:5,margin:3,scalable:true})+'<small>Friends can scan this with their phone camera.</small>'}catch(e){b.innerHTML='<small>Couldn’t make a QR code right now. Copy the link instead.</small>'}}
 $('shx').onclick=()=>$('shr').classList.remove('on');$('shr').onclick=e=>{if(e.target.id==='shr')$('shr').classList.remove('on')};
-$('shcp').onclick=()=>{const t=$('shrt');t.focus();t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}toast(ok?'Copied. Paste it in the group chat.':'Long-press the text above to copy it.')};
+$('shcp').onclick=async()=>{let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(SH.text);ok=true}}catch(e){}
+  if(!ok){const t=$('shrt');t.classList.remove('vh');t.focus();t.select();t.setSelectionRange(0,t.value.length);try{ok=document.execCommand('copy')}catch(e){}t.classList.add('vh')}
+  const c=$('shcp');if(ok){c.classList.add('ok');c.textContent='Copied! ✓';confetti(c,26);toast('Copied. Paste it in the group chat.')}else toast('Couldn’t copy here. Try Messages or More.')};
+$('shqr').onclick=showQR;
+$('shmore').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'SplitHang',text:SH.url?SH.text.replace(SH.url,'').trim():SH.text,...(SH.url?{url:SH.url}:{})})}catch(e){}}else $('shcp').click()};
 function save(){if(LV.ready&&!store.get('demo',false))liveSync();store.set('people',S.people);store.set('favs',S.favs);store.set('mode',S.mode);store.set('gid',S.gid);store.set('title',S.title);store.set('votes',S.votes);store.set('at',S.at);store.set('units',S.units)}
 const rid=()=>Math.random().toString(36).slice(2,10);
 /* ---------- live lobby (Firebase Realtime Database, plain REST + streaming) ----------
@@ -340,9 +397,9 @@ async function liveStart(k){if(!LIVE_DB||!k||(LV.k===k&&LV.es))return;liveStop()
     const L=localState(),ok=await fetch(lurl(''),{method:'PUT',body:JSON.stringify({meta:{...L.meta,exp},people:L.people,votes:L.votes})}).then(r=>r.ok).catch(()=>false);
     if(LV.k!==k)return;
     if(!ok){if(t==='locked'&&!liveStart.retried){liveStart.retried=1;const nk=rkey();setLiveKey(nk);LV.k=null;return liveStart(nk)}LV.k=null;return}}
-  else{const R=remoteState(t),L=localState(),up={};  // push anything we have that the lobby doesn't
-    Object.entries(L.people).forEach(([id,p])=>{if(!R.people[id])up['people/'+id]=p});
-    Object.entries(L.votes).forEach(([id,v])=>Object.keys(v.by).forEach(pid=>{if(!(R.votes[id]&&R.votes[id].by[pid])){up['votes/'+id+'/name']=v.name;up['votes/'+id+'/kind']=v.kind;up['votes/'+id+'/mode']=v.mode;up['votes/'+id+'/lat']=v.lat;up['votes/'+id+'/lng']=v.lng;up['votes/'+id+'/by/'+pid]=true}}));
+  else{const R=remoteState(t),L=localState(),up={},me=myId();  // the lobby is the source of truth: only add MY person and MY votes if they're missing
+    Object.entries(L.people).forEach(([id,p])=>{if(id===me&&!R.people[id])up['people/'+id]=p});
+    Object.entries(L.votes).forEach(([id,v])=>Object.keys(v.by).forEach(pid=>{if(pid===me&&!(R.votes[id]&&R.votes[id].by[pid])){up['votes/'+id+'/name']=v.name;up['votes/'+id+'/kind']=v.kind;up['votes/'+id+'/mode']=v.mode;up['votes/'+id+'/lat']=v.lat;up['votes/'+id+'/lng']=v.lng;up['votes/'+id+'/by/'+pid]=true}}));
     up['meta/exp']=exp;await lreq('PATCH','',up)}
   fetch(`${LIVE_DB}/exp/${k}.json`,{method:'PUT',body:JSON.stringify({e:exp})}).catch(()=>{});
   try{const es=new EventSource(lurl(''));LV.es=es;
@@ -394,7 +451,7 @@ const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/
 const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
 // on the live site, invites go through /join/ so group chats show the "You're invited" preview card
 const JOIN_BASE=/(^|\.)splithang\.com$/.test(location.hostname)?location.origin+'/join/':location.origin+location.pathname;
-function inviteLink(){const r5=x=>+(+x).toFixed(5),k=ensureLive();return JOIN_BASE+'#j='+(b64e({v:3,g:S.gid,...(k?{k}:{}),t:S.title,m:S.mode,at:S.at,vo:Object.values(S.votes).map(v=>({id:v.id,name:v.name,kind:v.kind,mode:v.mode,lat:r5(v.lat),lng:r5(v.lng),by:v.by})),p:S.people.map(p=>({id:p.id,name:p.name,addr:p.addr,lat:r5(p.lat),lng:r5(p.lng)})),f:S.favs.map(f=>({id:f.id,name:f.name,kind:f.kind,mode:f.mode,addr:f.addr,lat:r5(f.lat),lng:r5(f.lng)}))}))}
+function inviteLink(){const r5=x=>+(+x).toFixed(5),k=ensureLive();return JOIN_BASE+(JOIN_BASE.endsWith('/join/')?({food:'food/',drinks:'drinks/',activities:'fun/'}[S.mode]||''):'')+'#j='+(b64e({v:3,g:S.gid,...(k?{k}:{}),t:S.title,m:S.mode,at:S.at,vo:Object.values(S.votes).map(v=>({id:v.id,name:v.name,kind:v.kind,mode:v.mode,lat:r5(v.lat),lng:r5(v.lng),by:v.by})),p:S.people.map(p=>({id:p.id,name:p.name,addr:p.addr,lat:r5(p.lat),lng:r5(p.lng)})),f:S.favs.map(f=>({id:f.id,name:f.name,kind:f.kind,mode:f.mode,addr:f.addr,lat:r5(f.lat),lng:r5(f.lng)}))}))}
 const cleanP=p=>({id:String(p.id||('x'+Math.round(p.lat*1e4)+'_'+Math.round(p.lng*1e4))).slice(0,24),name:String(p.name||'Friend').slice(0,40),addr:String(p.addr||'').slice(0,200),lat:+p.lat,lng:+p.lng});
 const cleanF=f=>({id:String(f.id||'').slice(0,40),name:String(f.name||'Place').slice(0,80),kind:String(f.kind||'').slice(0,40),mode:MODES[f.mode]?f.mode:'food',addr:String(f.addr||'').slice(0,200),lat:+f.lat,lng:+f.lng});
 const okLL=x=>x&&isFinite(x.lat)&&isFinite(x.lng);
@@ -441,8 +498,7 @@ async function shareLink(kind){
   const url=inviteLink(),t=S.title||'our hangout';
   const me=(S.people.find(p=>p.id===myId())||{}).name,what=S.title?`“${S.title}”`:'a hangout';
   const text=kind==='back'?`I joined the crew for ${what}! Here's the updated group:`:kind==='votes'?`I voted on ${what}! See the picks and add yours:`:`${me?me+' invited you to':'You’re invited to'} ${what} on SplitHang. Add where you’re coming from and it finds the fair middle for everyone 👇`;
-  if(navigator.share){try{await navigator.share({title:'SplitHang',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
-  openShare(text+' '+url);
+  openShare(text+' '+url,url,kind==='back'?'back':kind==='votes'?'votes':'invite');
 }
 
 /* ---------- map + theme ---------- */
