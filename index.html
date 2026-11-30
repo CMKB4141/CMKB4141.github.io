@@ -330,21 +330,26 @@ function remoteState(t){t=t||{};const votes={};Object.entries(t.votes||{}).forEa
   return{meta:{t:(t.meta||{}).t||'',m:(t.meta||{}).m||'food',at:(t.meta||{}).at||''},people:t.people||{},votes}}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 async function liveStart(k){if(!LIVE_DB||!k||(LV.k===k&&LV.es))return;liveStop();LV.k=k;
-  let t=await fetch(lurl('')).then(r=>r.status===401?'gone':r.json()).catch(()=>'err');if(LV.k!==k)return;
+  let t=await fetch(lurl('')).then(r=>r.status===401?'locked':r.json()).catch(()=>'err');if(LV.k!==k)return;
   if(t==='err')return;
-  if(t==='gone'){const nk=rkey();setLiveKey(nk);LV.k=null;return liveStart(nk)}   // lobby expired: start a fresh one
   const exp=Date.now()+LIVE_TTL;
-  if(!t){const L=localState();await lreq('PUT','',{meta:{...L.meta,exp},people:L.people,votes:L.votes});}
+  if(!t||t==='locked'){   // new lobby (unreadable until it exists) or an expired one
+    const L=localState(),ok=await fetch(lurl(''),{method:'PUT',body:JSON.stringify({meta:{...L.meta,exp},people:L.people,votes:L.votes})}).then(r=>r.ok).catch(()=>false);
+    if(LV.k!==k)return;
+    if(!ok){if(t==='locked'&&!liveStart.retried){liveStart.retried=1;const nk=rkey();setLiveKey(nk);LV.k=null;return liveStart(nk)}LV.k=null;return}}
   else{const R=remoteState(t),L=localState(),up={};  // push anything we have that the lobby doesn't
     Object.entries(L.people).forEach(([id,p])=>{if(!R.people[id])up['people/'+id]=p});
     Object.entries(L.votes).forEach(([id,v])=>Object.keys(v.by).forEach(pid=>{if(!(R.votes[id]&&R.votes[id].by[pid])){up['votes/'+id+'/name']=v.name;up['votes/'+id+'/kind']=v.kind;up['votes/'+id+'/mode']=v.mode;up['votes/'+id+'/lat']=v.lat;up['votes/'+id+'/lng']=v.lng;up['votes/'+id+'/by/'+pid]=true}}));
     up['meta/exp']=exp;await lreq('PATCH','',up)}
   fetch(`${LIVE_DB}/exp/${k}.json`,{method:'PUT',body:JSON.stringify({e:exp})}).catch(()=>{});
   try{const es=new EventSource(lurl(''));LV.es=es;
-    const apply=(ev,merge)=>{let d;try{d=JSON.parse(ev.data)}catch(e){return}if(!d)return;const parts=d.path.split('/').filter(Boolean);
-      if(!parts.length){LV.tree=merge?{...(LV.tree||{}),...(d.data||{})}:d.data}else{LV.tree=LV.tree||{};let o=LV.tree;for(let i=0;i<parts.length-1;i++){o=o[parts[i]]=o[parts[i]]&&typeof o[parts[i]]==='object'?o[parts[i]]:{}}
-        const last=parts[parts.length-1];if(merge&&d.data&&typeof d.data==='object')o[last]={...(o[last]||{}),...d.data};else if(d.data===null)delete o[last];else o[last]=d.data;
-        if(merge&&d.data)Object.entries(d.data).forEach(([kk,v])=>{if(v===null)delete o[last][kk]})}
+    const setPath=(parts,val)=>{if(!parts.length){LV.tree=val&&typeof val==='object'?val:{};return}LV.tree=LV.tree&&typeof LV.tree==='object'?LV.tree:{};let o=LV.tree;
+      for(let i=0;i<parts.length-1;i++){if(!o[parts[i]]||typeof o[parts[i]]!=='object')o[parts[i]]={};o=o[parts[i]]}
+      const last=parts[parts.length-1];if(val===null||val===undefined)delete o[last];else o[last]=val};
+    // Firebase sends 'put' (replace at path) and 'patch' (each key, which may itself be a/b/c, merged at path)
+    const apply=(ev,merge)=>{let d;try{d=JSON.parse(ev.data)}catch(e){return}if(!d)return;const base=String(d.path||'/').split('/').filter(Boolean);
+      if(merge&&d.data&&typeof d.data==='object')Object.entries(d.data).forEach(([kk,v])=>setPath(base.concat(kk.split('/').filter(Boolean)),v));
+      else setPath(base,d.data);
       applyRemote()};
     es.addEventListener('put',e=>apply(e,false));es.addEventListener('patch',e=>apply(e,true));
     es.addEventListener('auth_revoked',()=>liveStop());es.addEventListener('cancel',()=>liveStop());
@@ -373,7 +378,7 @@ async function liveSync(){if(!LV.ready||!LV.k||!LV.snap)return;const L=localStat
   Object.entries(R.votes).forEach(([id,v])=>Object.keys(v.by).forEach(pid=>{if(!(L.votes[id]&&L.votes[id].by[pid])){up[`votes/${id}/by/${pid}`]=null;n++}}));
   if(!n)return;const exp=Date.now()+LIVE_TTL;up['meta/exp']=exp;
   LV.snap=JSON.parse(JSON.stringify(L));await lreq('PATCH','',up);fetch(`${LIVE_DB}/exp/${LV.k}.json`,{method:'PUT',body:JSON.stringify({e:exp})}).catch(()=>{})}
-function ensureLive(){if(!LIVE_DB||store.get('demo',false)||!S.people.length)return null;let k=liveKey();if(!k){k=rkey();setLiveKey(k)}liveStart(k);return k}
+function ensureLive(){if(!LIVE_DB||store.get('demo',false))return null;let k=liveKey();if(!k){k=rkey();setLiveKey(k)}liveStart(k);return k}
 // expired lobbies are deleted by a daily cleanup job (see .github/workflows/cleanup.yml); the rules already block reading them
 function liveCleanup(){}
 
