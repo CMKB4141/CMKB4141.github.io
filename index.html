@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SplitHang · Meet in the middle</title>
-<meta name="description" content="Add everyone's address. SplitHang finds the fair middle and the best place to eat, drink or hang out. Free forever.">
+<title>SplitHang: Meet in the Middle · Find a Fair Halfway Spot for Friends</title>
+<meta name="description" content="Find the fairest place to meet halfway. Add everyone's address and SplitHang uses real drive times to pick the fair middle and the best restaurant, bar or activity there. Free, no sign-up.">
+<link rel="canonical" href="https://splithang.com/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"SplitHang","url":"https://splithang.com/","applicationCategory":"TravelApplication","operatingSystem":"Any (web browser)","description":"Find the fairest place for friends to meet halfway, using real drive times from everyone, then pick a restaurant, bar or activity there.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Fair midpoint for 2 to 20 people","Real drive times with live traffic","Restaurants, bars and activities near the middle","Invite links so friends add themselves","Group voting and leave-by times"]}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SplitHang">
 <meta property="og:title" content="SplitHang · Meet in the middle">
@@ -22,7 +24,6 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 256 256%22 width=%22256%22 height=%22256%22%3E%3Crect width=%22256%22 height=%22256%22 rx=%2258%22 fill=%22%2315151F%22/%3E%3Cg fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%2218%22%3E%3Cpath d=%22M108 76H68L52 92V112L68 128H92L108 144V164L92 180H52%22 stroke=%22%230A84FF%22/%3E%3Cpath d=%22M148 76V180M204 76V180M148 128H204%22 stroke=%22%23FF375F%22/%3E%3C/g%3E%3Ccircle cx=%22108%22 cy=%2276%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%230A84FF%22 stroke-width=%225%22/%3E%3Ccircle cx=%2252%22 cy=%22180%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%230A84FF%22 stroke-width=%225%22/%3E%3Ccircle cx=%22148%22 cy=%2276%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%23FF375F%22 stroke-width=%225%22/%3E%3Ccircle cx=%22148%22 cy=%22180%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%23FF375F%22 stroke-width=%225%22/%3E%3Ccircle cx=%22204%22 cy=%2276%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%23FF375F%22 stroke-width=%225%22/%3E%3Ccircle cx=%22204%22 cy=%22180%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%23FF375F%22 stroke-width=%225%22/%3E%3Crect x=%2288%22 y=%22117%22 width=%2270%22 height=%2222%22 rx=%2211%22 fill=%22%23FFFFFF%22 stroke=%22%2315151F%22 stroke-width=%225%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SplitHang">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -212,6 +213,8 @@ button.cell:active,.tap:active{background:var(--fill)}
 #iosins{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}#iosins.on{display:flex}
 #iosins .s{background:var(--card,#fff);color:var(--ink,#000);border-radius:20px 20px 0 0;padding:22px 22px calc(26px + env(safe-area-inset-bottom));max-width:480px;width:100%}
 #iosins ol{padding-left:22px;line-height:1.7;margin:10px 0 18px}#iosins h3{margin:0;font-size:20px}
+.live{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:10px;font-size:13px;font-weight:600;color:#1f9d4c;background:color-mix(in srgb,#34c759 15%,transparent);padding:3px 9px 3px 8px;border-radius:99px;letter-spacing:0}
+.live::before{content:'';width:7px;height:7px;border-radius:50%;background:#34c759;animation:lp 1.6s ease-in-out infinite}@keyframes lp{50%{opacity:.35}}
 </style>
 </head>
 <body>
@@ -307,8 +310,73 @@ async function copy(text,msg){try{if(!navigator.clipboard||!window.isSecureConte
 function openShare(text){$('shrt').value=text;$('shsms').href=(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'sms:&body=':'sms:?body=')+encodeURIComponent(text);$('shwa').href='https://wa.me/?text='+encodeURIComponent(text);$('shr').classList.add('on')}
 $('shx').onclick=()=>$('shr').classList.remove('on');$('shr').onclick=e=>{if(e.target.id==='shr')$('shr').classList.remove('on')};
 $('shcp').onclick=()=>{const t=$('shrt');t.focus();t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}toast(ok?'Copied. Paste it in the group chat.':'Long-press the text above to copy it.')};
-function save(){store.set('people',S.people);store.set('favs',S.favs);store.set('mode',S.mode);store.set('gid',S.gid);store.set('title',S.title);store.set('votes',S.votes);store.set('at',S.at);store.set('units',S.units)}
+function save(){if(LV.ready&&!store.get('demo',false))liveSync();store.set('people',S.people);store.set('favs',S.favs);store.set('mode',S.mode);store.set('gid',S.gid);store.set('title',S.title);store.set('votes',S.votes);store.set('at',S.at);store.set('units',S.units)}
 const rid=()=>Math.random().toString(36).slice(2,10);
+/* ---------- live lobby (Firebase Realtime Database, plain REST + streaming) ----------
+   A group gets a long random lobby key that only travels inside invite links. Everyone with the link
+   sees joins and votes instantly. Lobbies expire after 7 days and are then deleted. */
+const LIVE_DB='https://splithang-8dd36-default-rtdb.firebaseio.com',LIVE_TTL=7*864e5;
+const LV={k:null,es:null,snap:null,tree:null,ready:false,pending:false,bad:0};
+const rkey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};
+const liveKey=()=>(store.get('lk',{})||{})[S.gid]||null;
+const setLiveKey=k=>{const m=store.get('lk',{})||{};m[S.gid]=k;store.set('lk',m)};
+const lurl=(path,q='')=>`${LIVE_DB}/lobbies/${LV.k}${path}.json${q}`;
+async function lreq(method,path,body){if(!LV.k)return;try{const r=await fetch(lurl(path),{method,body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()}catch(e){console.warn('live',method,path,e)}}
+function localState(){const people={},votes={};
+  S.people.forEach((p,i)=>people[p.id]={name:String(p.name||'').slice(0,40),addr:String(p.addr||'').slice(0,160),lat:+(+p.lat).toFixed(5),lng:+(+p.lng).toFixed(5),ts:p.ts||i});
+  Object.values(S.votes).forEach(v=>{if(!v.by||!v.by.length)return;const by={};v.by.forEach(x=>by[x]=true);votes[v.id]={name:String(v.name||'').slice(0,80),kind:String(v.kind||'').slice(0,40),mode:v.mode||'food',lat:+(+v.lat).toFixed(5),lng:+(+v.lng).toFixed(5),by}});
+  return{meta:{t:S.title||'',m:S.mode,at:S.at||''},people,votes}}
+function remoteState(t){t=t||{};const votes={};Object.entries(t.votes||{}).forEach(([id,v])=>{if(v&&v.by&&Object.keys(v.by).length)votes[id]=v});
+  return{meta:{t:(t.meta||{}).t||'',m:(t.meta||{}).m||'food',at:(t.meta||{}).at||''},people:t.people||{},votes}}
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+async function liveStart(k){if(!LIVE_DB||!k||(LV.k===k&&LV.es))return;liveStop();LV.k=k;
+  let t=await fetch(lurl('')).then(r=>r.status===401?'gone':r.json()).catch(()=>'err');if(LV.k!==k)return;
+  if(t==='err')return;
+  if(t==='gone'){const nk=rkey();setLiveKey(nk);LV.k=null;return liveStart(nk)}   // lobby expired: start a fresh one
+  const exp=Date.now()+LIVE_TTL;
+  if(!t){const L=localState();await lreq('PUT','',{meta:{...L.meta,exp},people:L.people,votes:L.votes});}
+  else{const R=remoteState(t),L=localState(),up={};  // push anything we have that the lobby doesn't
+    Object.entries(L.people).forEach(([id,p])=>{if(!R.people[id])up['people/'+id]=p});
+    Object.entries(L.votes).forEach(([id,v])=>Object.keys(v.by).forEach(pid=>{if(!(R.votes[id]&&R.votes[id].by[pid])){up['votes/'+id+'/name']=v.name;up['votes/'+id+'/kind']=v.kind;up['votes/'+id+'/mode']=v.mode;up['votes/'+id+'/lat']=v.lat;up['votes/'+id+'/lng']=v.lng;up['votes/'+id+'/by/'+pid]=true}}));
+    up['meta/exp']=exp;await lreq('PATCH','',up)}
+  fetch(`${LIVE_DB}/exp/${k}.json`,{method:'PUT',body:JSON.stringify({e:exp})}).catch(()=>{});
+  try{const es=new EventSource(lurl(''));LV.es=es;
+    const apply=(ev,merge)=>{let d;try{d=JSON.parse(ev.data)}catch(e){return}if(!d)return;const parts=d.path.split('/').filter(Boolean);
+      if(!parts.length){LV.tree=merge?{...(LV.tree||{}),...(d.data||{})}:d.data}else{LV.tree=LV.tree||{};let o=LV.tree;for(let i=0;i<parts.length-1;i++){o=o[parts[i]]=o[parts[i]]&&typeof o[parts[i]]==='object'?o[parts[i]]:{}}
+        const last=parts[parts.length-1];if(merge&&d.data&&typeof d.data==='object')o[last]={...(o[last]||{}),...d.data};else if(d.data===null)delete o[last];else o[last]=d.data;
+        if(merge&&d.data)Object.entries(d.data).forEach(([kk,v])=>{if(v===null)delete o[last][kk]})}
+      applyRemote()};
+    es.addEventListener('put',e=>apply(e,false));es.addEventListener('patch',e=>apply(e,true));
+    es.addEventListener('auth_revoked',()=>liveStop());es.addEventListener('cancel',()=>liveStop());
+    es.onerror=()=>{if(++LV.bad>20)liveStop()};es.onopen=()=>{LV.bad=0}}catch(e){}
+}
+function liveStop(){if(LV.es)try{LV.es.close()}catch(e){}LV.es=null;LV.k=null;LV.ready=false;LV.snap=null;LV.tree=null}
+function applyRemote(){if(!LV.tree)return;const R=remoteState(LV.tree),first=!LV.ready;LV.ready=true;
+  const before=new Set(S.people.map(p=>p.id)),me=myId();
+  const ppl=Object.entries(R.people).filter(([,p])=>p&&isFinite(p.lat)&&isFinite(p.lng)).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)).map(([id,p])=>({...(S.people.find(x=>x.id===id)||{}),id,name:p.name,addr:p.addr||'',lat:p.lat,lng:p.lng,ts:p.ts}));
+  const votes={};Object.entries(R.votes).forEach(([id,v])=>votes[id]={id,name:v.name,kind:v.kind||'',mode:v.mode||'food',lat:v.lat,lng:v.lng,by:Object.keys(v.by)});
+  const changedPeople=!same(ppl.map(p=>[p.id,p.lat,p.lng,p.name]),S.people.map(p=>[p.id,p.lat,p.lng,p.name]));
+  const changed=changedPeople||!same(votes,S.votes)||R.meta.t!==S.title||R.meta.m!==S.mode||R.meta.at!==S.at;
+  LV.snap=R;if(!changed){if(first)render();return}
+  const joined=ppl.filter(p=>!before.has(p.id)&&p.id!==me);
+  S.people=ppl.slice(0,MAXP);S.votes=votes;S.title=R.meta.t;if(MODES[R.meta.m])S.mode=R.meta.m;S.at=R.meta.at;
+  recolor();store.set('people',S.people);store.set('votes',S.votes);store.set('title',S.title);store.set('mode',S.mode);store.set('at',S.at);
+  drawPeople();
+  if(!first&&joined.length)toast(joined.length===1?`${joined[0].name} just joined 🎉`:`${joined.length} people just joined 🎉`);
+  if(!first&&changedPeople&&(S.view==='results'||S.view==='detail'))setTimeout(()=>toast('The crew changed. Tap “Group” and find the middle again to include everyone.'),1600);
+  const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){LV.pending=true;return}render()}
+async function liveSync(){if(!LV.ready||!LV.k||!LV.snap)return;const L=localState(),R=LV.snap,up={};let n=0;
+  ['t','m','at'].forEach(f=>{if(L.meta[f]!==R.meta[f]){up['meta/'+f]=L.meta[f];n++}});
+  Object.entries(L.people).forEach(([id,p])=>{const r=R.people[id];if(!r||r.name!==p.name||r.lat!==p.lat||r.lng!==p.lng||(r.addr||'')!==p.addr){up['people/'+id]={...p,ts:r&&r.ts!=null?r.ts:Date.now()};n++}});
+  Object.keys(R.people).forEach(id=>{if(!L.people[id]){up['people/'+id]=null;n++}});
+  Object.entries(L.votes).forEach(([id,v])=>Object.keys(v.by).forEach(pid=>{if(!(R.votes[id]&&R.votes[id].by[pid])){['name','kind','mode','lat','lng'].forEach(f=>up[`votes/${id}/${f}`]=v[f]);up[`votes/${id}/by/${pid}`]=true;n++}}));
+  Object.entries(R.votes).forEach(([id,v])=>Object.keys(v.by).forEach(pid=>{if(!(L.votes[id]&&L.votes[id].by[pid])){up[`votes/${id}/by/${pid}`]=null;n++}}));
+  if(!n)return;const exp=Date.now()+LIVE_TTL;up['meta/exp']=exp;
+  LV.snap=JSON.parse(JSON.stringify(L));await lreq('PATCH','',up);fetch(`${LIVE_DB}/exp/${LV.k}.json`,{method:'PUT',body:JSON.stringify({e:exp})}).catch(()=>{})}
+function ensureLive(){if(!LIVE_DB||store.get('demo',false)||!S.people.length)return null;let k=liveKey();if(!k){k=rkey();setLiveKey(k)}liveStart(k);return k}
+// expired lobbies are deleted by a daily cleanup job (see .github/workflows/cleanup.yml); the rules already block reading them
+function liveCleanup(){}
+
 const myId=()=>(store.get('me',{})||{})[S.gid];
 const setMe=id=>{const m=store.get('me',{})||{};m[S.gid]=id;store.set('me',m)};
 const recolor=()=>S.people.forEach((p,i)=>p.c=COLORS[i%COLORS.length]);
@@ -318,7 +386,7 @@ const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/
 const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
 // on the live site, invites go through /join/ so group chats show the "You're invited" preview card
 const JOIN_BASE=/(^|\.)splithang\.com$/.test(location.hostname)?location.origin+'/join/':location.origin+location.pathname;
-function inviteLink(){const r5=x=>+(+x).toFixed(5);return JOIN_BASE+'#j='+(b64e({v:3,g:S.gid,t:S.title,m:S.mode,at:S.at,vo:Object.values(S.votes).map(v=>({id:v.id,name:v.name,kind:v.kind,mode:v.mode,lat:r5(v.lat),lng:r5(v.lng),by:v.by})),p:S.people.map(p=>({id:p.id,name:p.name,addr:p.addr,lat:r5(p.lat),lng:r5(p.lng)})),f:S.favs.map(f=>({id:f.id,name:f.name,kind:f.kind,mode:f.mode,addr:f.addr,lat:r5(f.lat),lng:r5(f.lng)}))}))}
+function inviteLink(){const r5=x=>+(+x).toFixed(5),k=ensureLive();return JOIN_BASE+'#j='+(b64e({v:3,g:S.gid,...(k?{k}:{}),t:S.title,m:S.mode,at:S.at,vo:Object.values(S.votes).map(v=>({id:v.id,name:v.name,kind:v.kind,mode:v.mode,lat:r5(v.lat),lng:r5(v.lng),by:v.by})),p:S.people.map(p=>({id:p.id,name:p.name,addr:p.addr,lat:r5(p.lat),lng:r5(p.lng)})),f:S.favs.map(f=>({id:f.id,name:f.name,kind:f.kind,mode:f.mode,addr:f.addr,lat:r5(f.lat),lng:r5(f.lng)}))}))}
 const cleanP=p=>({id:String(p.id||('x'+Math.round(p.lat*1e4)+'_'+Math.round(p.lng*1e4))).slice(0,24),name:String(p.name||'Friend').slice(0,40),addr:String(p.addr||'').slice(0,200),lat:+p.lat,lng:+p.lng});
 const cleanF=f=>({id:String(f.id||'').slice(0,40),name:String(f.name||'Place').slice(0,80),kind:String(f.kind||'').slice(0,40),mode:MODES[f.mode]?f.mode:'food',addr:String(f.addr||'').slice(0,200),lat:+f.lat,lng:+f.lng});
 const okLL=x=>x&&isFinite(x.lat)&&isFinite(x.lng);
@@ -342,13 +410,15 @@ function load(){
   importHash(true);
   // always open on the splash page, unless someone tapped an invite link
   if(!invite&&S.view!=='join')S.view='welcome';
+  setTimeout(()=>{if(liveKey()&&!store.get('demo',false))liveStart(liveKey());liveCleanup()},300);
   recolor();save();
 }
 function importHash(initial){
   let h=location.hash;const qm=location.search.match(/[?&]([jg])=([^&]+)/);if(!h.startsWith('#j=')&&!h.startsWith('#g=')&&qm)h='#'+qm[1]+'='+qm[2];
   if(h.startsWith('#g=')||h.startsWith('#j=')){try{const d=b64d(decodeURIComponent(h.slice(3)));
     const gid=!Array.isArray(d)&&d.g?String(d.g).slice(0,16):null;
-    if(!gid||gid!==S.gid){S.gid=gid||rid();S.people=[];S.votes={}}
+    if(!gid||gid!==S.gid){liveStop();S.gid=gid||rid();S.people=[];S.votes={}}
+    if(!Array.isArray(d)&&typeof d.k==='string'&&/^[a-z0-9]{20,40}$/.test(d.k))setLiveKey(d.k);
     if(!Array.isArray(d)){if(typeof d.t==='string')S.title=d.t.slice(0,40);if(MODES[d.m])S.mode=d.m;if(typeof d.at==='string'&&/^\d{2}:\d{2}$/.test(d.at))S.at=d.at}
     store.set('demo',false);const added=mergeIn(d);history.replaceState(null,'',location.pathname);
     if(gid&&!myId()&&S.people.length)S.view='join';
@@ -356,7 +426,7 @@ function importHash(initial){
     else{const nv=mergeIn.votes||0;setTimeout(()=>toast(added?`Added ${added} ${added===1?'person':'people'}. ${S.people.length} in the group.`:nv?`${nv} new ${nv===1?'vote':'votes'} added`:'Group is up to date'),400)}
   }catch(e){}}
   recolor();save();
-  if(!initial){drawPeople();if(S.view!=='join')S.view='people';store.set('seen',true);render();fitPts()}
+  if(!initial){drawPeople();if(S.view!=='join')S.view='people';store.set('seen',true);render();fitPts();if(liveKey())liveStart(liveKey())}
 }
 window.addEventListener('hashchange',()=>{if(location.hash.length>3)importHash(false)});
 async function shareLink(kind){
@@ -590,6 +660,7 @@ $('oopsa').onclick=()=>{$('oops').classList.remove('on');if(exitDemo())return;S.
 $('oopsb').onclick=()=>{const k=$('oops').dataset.kind;$('oops').classList.remove('on');if(k==='fail')findSpot()};
 $('oops').onclick=e=>{if(e.target.id==='oops')$('oops').classList.remove('on')};
 
+document.addEventListener('focusout',()=>{if(LV.pending)setTimeout(()=>{const a=document.activeElement;if(LV.pending&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){LV.pending=false;render()}},350)});
 /* ---------- saved crews ("Plan again") ---------- */
 const crews=()=>(store.get('crews',[])||[]).filter(c=>c&&Array.isArray(c.people)&&c.people.length);
 function saveCrew(){if(store.get('demo',false)||S.people.length<2)return;
@@ -598,10 +669,10 @@ function saveCrew(){if(store.get('demo',false)||S.people.length<2)return;
 function crewName(c){const n=c.people.map(p=>p.name);return c.title||(n.length<=3?n.join(', '):`${n.slice(0,2).join(', ')} +${n.length-2}`)}
 function ago(t){const m=(Date.now()-t)/6e4;return m<60?'just now':m<1440?Math.round(m/60)+'h ago':m<2880?'yesterday':m<43200?Math.round(m/1440)+' days ago':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 function clearMap(){S.run++;S.places=[];S.sel=null;S.mid=null;S.ring=null;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers()}
-function planAgain(gid){const c=crews().find(x=>x.gid===gid);if(!c)return;store.set('demo',false);store.set('seen',true);clearMap();
+function planAgain(gid){const c=crews().find(x=>x.gid===gid);if(!c)return;liveStop();store.set('demo',false);store.set('seen',true);clearMap();
   S.gid=c.gid;S.title=c.title;S.mode=MODES[c.mode]?c.mode:'food';S.at=c.at||'';S.votes={};S.cat='all';S.people=c.people.map(p=>({...p}));if(c.me&&!myId())setMe(c.me);
-  recolor();save();drawPeople();setView('people');fitPts()}
-function newCrew(){if(S.people.length>=2)saveCrew();store.set('demo',false);store.set('seen',true);clearMap();S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();recolor();save();drawPeople();setView('people')}
+  recolor();save();drawPeople();setView('people');fitPts();if(liveKey())liveStart(liveKey())}
+function newCrew(){liveStop();if(S.people.length>=2)saveCrew();store.set('demo',false);store.set('seen',true);clearMap();S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();recolor();save();drawPeople();setView('people')}
 function forgetCrew(gid){store.set('crews',crews().filter(x=>x.gid!==gid));render()}
 /* ---------- install as an app ---------- */
 let installEvt=null;const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -703,9 +774,9 @@ function mathPick(r){
 
 const DEMOS=[{"id":"syd","city":"Sydney","title":"Coffee catch-up","mode":"drinks","at":"10:00","p":[["Mia","Newtown",-33.897,151.179],["Jack","Paddington",-33.8839,151.2259]]},{"id":"la","city":"Los Angeles","title":"Taco Tuesday","mode":"food","at":"19:00","p":[["Diego","Beverly Grove",34.0767,-118.3843],["Kayla","West Adams",34.0326,-118.3421],["Marcus","East Hollywood",34.0903,-118.3092]]},{"id":"nyc","city":"New York","title":"Friday dinner","mode":"food","at":"19:30","p":[["Maya","Upper West Side",40.787,-73.9754],["Leo","Astoria",40.7644,-73.9235],["Priya","DUMBO",40.7033,-73.9882],["Sam","Chelsea",40.7465,-74.0014]]},{"id":"par","city":"Paris","title":"Apéro","mode":"drinks","at":"18:30","p":[["Camille","Montmartre",48.8865,2.3451],["Hugo","Montparnasse",48.8437,2.3238],["Léa","Bercy",48.8401,2.3808],["Mathis","Batignolles",48.8894,2.3131],["Inès","Belleville",48.8747,2.3873]]},{"id":"chi","city":"Chicago","title":"Bowling night","mode":"activities","at":"20:00","p":[["Jordan","Lincoln Park",41.9226,-87.6505],["Aisha","Logan Square",41.9187,-87.695],["Tyler","Humboldt Park",41.8995,-87.705],["Grace","Little Italy",41.8606,-87.6614],["Malik","South Loop",41.8615,-87.6303],["Nora","DePaul",41.9268,-87.6561]]},{"id":"ldn","city":"London","title":"Pub night","mode":"drinks","at":"19:00","p":[["Olivia","Chalk Farm",51.5466,-0.1502],["Harry","Holloway",51.5446,-0.0974],["Amara","Shoreditch",51.5296,-0.0701],["George","Kennington",51.4854,-0.1043],["Isla","South Lambeth",51.4776,-0.1239],["Ravi","Marylebone",51.5252,-0.1651],["Freya","Bermondsey",51.4995,-0.0691],["Theo","Marble Arch",51.5126,-0.1579]]},{"id":"ber","city":"Berlin","title":"Museum Sunday","mode":"activities","at":"14:00","p":[["Lena","Weißensee",52.5506,13.4364],["Jonas","Kreuzberg",52.486,13.4069],["Emma","Friedrichshain",52.515,13.473],["Felix","Charlottenburg",52.5141,13.328],["Mila","Mitte",52.5341,13.3786],["Paul","Neukölln",52.4862,13.4289],["Hannah","Moabit",52.5258,13.3571],["Luca","Alt-Treptow",52.493,13.46],["Sophie","Gesundbrunnen",52.5426,13.3902],["Ben","Schöneberg",52.4907,13.3635]]},{"id":"tyo","city":"Tokyo","title":"Karaoke night","mode":"activities","at":"20:00","p":[["Yui","Daikanyama",35.6497,139.7009],["Haruto","Ikebukuro",35.7312,139.7108],["Sakura","Nakano",35.7044,139.6709],["Ren","Hongo",35.7067,139.7546],["Aoi","Mejiro",35.726,139.707],["Sota","Shimokitazawa",35.6648,139.6731],["Hina","Roppongi",35.664,139.7299],["Yuto","Shimbashi",35.6676,139.7557],["Mei","Kasuga",35.7056,139.7567],["Kaito","Higashi-Nakano",35.7012,139.6658],["Rin","Shibuya",35.6562,139.7093],["Daiki","Ochiai",35.7141,139.6859]]}];
 // leaving a demo wipes it completely and goes back to the splash page
-function exitDemo(){if(!store.get('demo',false))return false;store.set('demo',false);S.run++;S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();S.places=[];S.sel=null;S.mid=null;S.ring=null;
+function exitDemo(){if(!store.get('demo',false))return false;liveStop();store.set('demo',false);S.run++;S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();S.places=[];S.sel=null;S.mid=null;S.ring=null;
   fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();recolor();save();drawPeople();setView('welcome');return true}
-function loadDemo(id){const d=DEMOS.find(x=>x.id===id);if(!d)return;store.set('seen',true);store.set('demo',true);S.gid=rid();S.title=d.title;S.mode=d.mode;S.at=d.at;S.votes={};S.cat='all';
+function loadDemo(id){const d=DEMOS.find(x=>x.id===id);if(!d)return;liveStop();store.set('seen',true);store.set('demo',true);S.gid=rid();S.title=d.title;S.mode=d.mode;S.at=d.at;S.votes={};S.cat='all';
   S.people=d.p.map(([name,area,lat,lng])=>({id:rid(),name,addr:area+', '+d.city,lat,lng}));setMe(S.people[0].id);recolor();save();drawPeople();setView('people');fitPts();setTimeout(findSpot,500)}
 /* ---------- result card ---------- */
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -804,7 +875,7 @@ function render(){
       <div class="cell"><span class="ico" style="background:var(--accent)">${icon('people')}</span><span class="txt"><b>Add your crew</b><small style="white-space:normal">Type everyone in, or send one link and let friends add themselves.</small></span></div>
       <div class="cell"><span class="ico" style="background:var(--pink)">${icon('route')}</span><span class="txt"><b>Find the fair middle</b><small style="white-space:normal">Real drive times from everyone, so no one gets stuck with the long trip.</small></span></div>
       <div class="cell"><span class="ico" style="background:var(--green)">${icon('check')}</span><span class="txt"><b>Vote and go</b><small style="white-space:normal">Vote on the best spot, then everyone gets their leave-by time.</small></span></div>`:''}
-    <p class="note">SplitHang is free forever. No account, no subscription. · <a href="privacy.html" style="color:var(--accent)">Privacy</a></p>`;
+    <p class="note">SplitHang is free forever. No account, no subscription. · <a href="/halfway/" style="color:var(--accent)">Halfway guides</a> · <a href="privacy.html" style="color:var(--accent)">Privacy</a></p>`;
   }else if(S.view==='demos'){
     b.innerHTML=`<button class="navback" id="dback" type="button">${icon('back')}Back</button>
     <h1 class="title">Try a demo</h1><p class="sub">Real neighbourhoods in 8 cities. Pick one and watch SplitHang find the fair middle.</p>
@@ -813,7 +884,7 @@ function render(){
   }else if(S.view==='people'){
     const n=S.people.length,fv=S.favs;
     const me=myId();
-    b.innerHTML=`<h1 class="title">Who’s coming?</h1><p class="sub">${n?`${n} ${n===1?'person':'people'} so far. Add people here, or invite them to add themselves.`:'Start with your own address, then invite friends.'}</p>
+    b.innerHTML=`<h1 class="title">Who’s coming?${LV.ready?'<span class="live" title="Updates appear for everyone instantly">Live</span>':''}</h1><p class="sub">${n?`${n} ${n===1?'person':'people'} so far. Add people here, or invite them to add themselves.`:'Start with your own address, then invite friends.'}</p>
     <div class="list" style="--inset:14px;margin-bottom:12px"><div class="cell"><input class="in" id="ttl" placeholder="Name this hangout, like Friday dinner" value="${esc(S.title)}" maxlength="40" aria-label="Hangout name"></div></div>
     ${n?`<ul class="list">${S.people.map((p,i)=>`<li><div class="cell"><span class="av" style="background:${p.c}">${esc(initials(p.name))}</span><span class="txt"><b>${esc(p.name)}${p.id===me?'<span class="tag">You</span>':''}</b><small>${esc(p.addr)}</small></span><button class="del" data-del="${i}" aria-label="Remove ${esc(p.name)}">${icon('x')}</button></div></li>`).join('')}</ul>
     <button class="btn sec" id="inv" type="button">${icon('share')}Invite friends to add themselves</button>`:''}

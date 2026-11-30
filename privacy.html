@@ -31,16 +31,28 @@ li{margin:4px 0}
 
 <section>
 <h2>The short version</h2>
-<p><b>We don't collect your data. Not a single piece.</b> SplitHang has no accounts, no sign-up, no database, no tracking, no analytics and no cookies of its own. We never see who you are, who your friends are or where anyone lives.</p>
-<p>Everything you type stays in your own browser. To draw maps, find places and work out drive times, your browser asks open and public map services directly, and SplitHang itself stores nothing.</p>
+<p><b>We don't collect your data.</b> SplitHang has no accounts, no sign-up, no profiles, no tracking, no analytics and no cookies of its own. We never sell or share anything, and we don't know who you are.</p>
+<p>The one thing that ever leaves your phone is a <b>group lobby</b>, and only when you invite friends. It holds just the names and starting points your group typed, so everyone sees joins and votes live. It's only reachable with your secret invite link and is <b>automatically deleted after 7 days</b>.</p>
 </section>
 
 <section>
 <h2>What stays on your device</h2>
 <ul>
 <li>The people you add (names and addresses), your Favorites, votes, and settings like Food, Drinks or Activities and light or dark mode.</li>
-<li>These live only in your browser's local storage, so they're still there next time. Clearing your browser data deletes them for good. There's no copy anywhere else.</li>
+<li>These live in your browser's local storage, so they're still there next time. Clearing your browser data deletes them. Saved crews and Favorites are never uploaded.</li>
 </ul>
+</section>
+
+<section>
+<h2>Live group lobbies</h2>
+<ul>
+<li><b>When:</b> only when you share an invite link, or open one a friend sent you. Solo planning and demo cities never create a lobby.</li>
+<li><b>What:</b> the hangout name, the names and starting points people entered (address text and map coordinates), the activity type, meeting time and votes. Nothing else: no phone numbers, emails, accounts or device info.</li>
+<li><b>Who can see it:</b> only people who have your invite link. Each lobby has a long random key that's never listed anywhere.</li>
+<li><b>How long:</b> 7 days after the group was last active. After that it's locked so nobody can open it, and a daily cleanup permanently deletes it.</li>
+<li><b>Where:</b> Google Firebase Realtime Database (United States), used only as a temporary relay between your group's phones.</li>
+</ul>
+<p>Anyone in the group can remove a person, which removes them from the lobby too.</p>
 </section>
 
 <section>
@@ -62,7 +74,7 @@ li{margin:4px 0}
 
 <section>
 <h2>Invite links</h2>
-<p>An invite link carries the group's names, addresses and Favorites inside the link itself. Nothing is uploaded to a server; the link <i>is</i> the group. Only share it with people you'd share those addresses with.</p>
+<p>An invite link carries the group's names, starting points and Favorites inside the link itself, plus the secret key to the group's live lobby. Only share it with people you'd share those addresses with.</p>
 </section>
 
 <section>
@@ -77,7 +89,7 @@ li{margin:4px 0}
 
 <section>
 <h2>Kids</h2>
-<p>SplitHang isn't directed at children under 13 and doesn't collect anyone's information, including theirs.</p>
+<p>SplitHang isn't directed at children under 13 and doesn't knowingly collect their information.</p>
 </section>
 
 <p class="muted">This page may change as SplitHang grows. The date at the top shows the latest version.</p>
