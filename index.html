@@ -21,6 +21,8 @@
 <meta name="apple-mobile-web-app-title" content="SplitHang">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 256 256%22 width=%22256%22 height=%22256%22%3E%3Crect width=%22256%22 height=%22256%22 rx=%2258%22 fill=%22%2315151F%22/%3E%3Cg fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%2218%22%3E%3Cpath d=%22M108 76H68L52 92V112L68 128H92L108 144V164L92 180H52%22 stroke=%22%230A84FF%22/%3E%3Cpath d=%22M148 76V180M204 76V180M148 128H204%22 stroke=%22%23FF375F%22/%3E%3C/g%3E%3Ccircle cx=%22108%22 cy=%2276%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%230A84FF%22 stroke-width=%225%22/%3E%3Ccircle cx=%2252%22 cy=%22180%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%230A84FF%22 stroke-width=%225%22/%3E%3Ccircle cx=%22148%22 cy=%2276%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%23FF375F%22 stroke-width=%225%22/%3E%3Ccircle cx=%22148%22 cy=%22180%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%23FF375F%22 stroke-width=%225%22/%3E%3Ccircle cx=%22204%22 cy=%2276%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%23FF375F%22 stroke-width=%225%22/%3E%3Ccircle cx=%22204%22 cy=%22180%22 r=%229%22 fill=%22%23FFFFFF%22 stroke=%22%23FF375F%22 stroke-width=%225%22/%3E%3Crect x=%2288%22 y=%22117%22 width=%2270%22 height=%2222%22 rx=%2211%22 fill=%22%23FFFFFF%22 stroke=%22%2315151F%22 stroke-width=%225%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SplitHang">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -197,10 +199,24 @@ button.cell:active,.tap:active{background:var(--fill)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .mb-light{filter:saturate(.6) brightness(1.04)}.mb-dark{filter:invert(1) hue-rotate(180deg) brightness(.88) contrast(.9) saturate(.55)}
 #map{background:#e9edf0}html[data-theme=dark] #map{background:#1b1d20}
+.plancta{background:color-mix(in srgb,var(--accent) 10%,var(--card,#fff));border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:16px;padding:14px;margin:0 0 12px;animation:pc .35s ease}
+.plancta.all{background:color-mix(in srgb,#34c759 13%,var(--card,#fff));border-color:color-mix(in srgb,#34c759 40%,transparent)}
+.plancta b{display:block;font-size:17px}.plancta small{display:block;color:var(--ink2);margin:2px 0 10px}
+.plancta .pcb{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.plancta .pcb .btn{margin:0;padding:11px 8px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
+@keyframes pc{from{opacity:0;transform:translateY(6px)}}
+.sect{font-size:20px;margin:18px 2px 8px;letter-spacing:-.01em}
+.crews{margin-bottom:12px}.crew{display:flex;align-items:center;padding:0!important}
+.crew .cbtn{flex:1;display:flex;align-items:center;gap:12px;background:none;border:0;padding:10px 0 10px 12px;text-align:left;color:inherit;font:inherit;cursor:pointer;min-width:0}
+.crew .txt{flex:1;min-width:0}.crew .txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crew .go{color:var(--accent);font-weight:600;font-size:15px;white-space:nowrap}
+.crew .cx{background:none;border:0;color:var(--ink2);font-size:22px;padding:8px 12px;cursor:pointer}
+#iosins{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}#iosins.on{display:flex}
+#iosins .s{background:var(--card,#fff);color:var(--ink,#000);border-radius:20px 20px 0 0;padding:22px 22px calc(26px + env(safe-area-inset-bottom));max-width:480px;width:100%}
+#iosins ol{padding-left:22px;line-height:1.7;margin:10px 0 18px}#iosins h3{margin:0;font-size:20px}
 </style>
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
+<div id="iosins" role="dialog" aria-label="Add to Home Screen"><div class="s"><h3>Add SplitHang to your home screen</h3><ol><li>Tap the <b>Share</b> button in Safari's toolbar.</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. SplitHang opens like an app from now on.</li></ol><button class="btn" type="button" onclick="this.closest('#iosins').classList.remove('on')">Got it</button></div></div>
 
 <header class="bar">
   <div class="brand glass"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="58" fill="#15151F"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"><path d="M108 76H68L52 92V112L68 128H92L108 144V164L92 180H52" stroke="#0A84FF"/><path d="M148 76V180M204 76V180M148 128H204" stroke="#FF375F"/></g><circle cx="108" cy="76" r="9" fill="#FFFFFF" stroke="#0A84FF" stroke-width="5"/><circle cx="52" cy="180" r="9" fill="#FFFFFF" stroke="#0A84FF" stroke-width="5"/><circle cx="148" cy="76" r="9" fill="#FFFFFF" stroke="#FF375F" stroke-width="5"/><circle cx="148" cy="180" r="9" fill="#FFFFFF" stroke="#FF375F" stroke-width="5"/><circle cx="204" cy="76" r="9" fill="#FFFFFF" stroke="#FF375F" stroke-width="5"/><circle cx="204" cy="180" r="9" fill="#FFFFFF" stroke="#FF375F" stroke-width="5"/><rect x="88" y="117" width="70" height="22" rx="11" fill="#FFFFFF" stroke="#15151F" stroke-width="5"/></svg>SplitHang</div>
@@ -300,7 +316,9 @@ const recolor=()=>S.people.forEach((p,i)=>p.c=COLORS[i%COLORS.length]);
 /* ---------- invite link ---------- */
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
-function inviteLink(){const r5=x=>+(+x).toFixed(5);return location.origin+location.pathname+'#j='+(b64e({v:3,g:S.gid,t:S.title,m:S.mode,at:S.at,vo:Object.values(S.votes).map(v=>({id:v.id,name:v.name,kind:v.kind,mode:v.mode,lat:r5(v.lat),lng:r5(v.lng),by:v.by})),p:S.people.map(p=>({id:p.id,name:p.name,addr:p.addr,lat:r5(p.lat),lng:r5(p.lng)})),f:S.favs.map(f=>({id:f.id,name:f.name,kind:f.kind,mode:f.mode,addr:f.addr,lat:r5(f.lat),lng:r5(f.lng)}))}))}
+// on the live site, invites go through /join/ so group chats show the "You're invited" preview card
+const JOIN_BASE=/(^|\.)splithang\.com$/.test(location.hostname)?location.origin+'/join/':location.origin+location.pathname;
+function inviteLink(){const r5=x=>+(+x).toFixed(5);return JOIN_BASE+'#j='+(b64e({v:3,g:S.gid,t:S.title,m:S.mode,at:S.at,vo:Object.values(S.votes).map(v=>({id:v.id,name:v.name,kind:v.kind,mode:v.mode,lat:r5(v.lat),lng:r5(v.lng),by:v.by})),p:S.people.map(p=>({id:p.id,name:p.name,addr:p.addr,lat:r5(p.lat),lng:r5(p.lng)})),f:S.favs.map(f=>({id:f.id,name:f.name,kind:f.kind,mode:f.mode,addr:f.addr,lat:r5(f.lat),lng:r5(f.lng)}))}))}
 const cleanP=p=>({id:String(p.id||('x'+Math.round(p.lat*1e4)+'_'+Math.round(p.lng*1e4))).slice(0,24),name:String(p.name||'Friend').slice(0,40),addr:String(p.addr||'').slice(0,200),lat:+p.lat,lng:+p.lng});
 const cleanF=f=>({id:String(f.id||'').slice(0,40),name:String(f.name||'Place').slice(0,80),kind:String(f.kind||'').slice(0,40),mode:MODES[f.mode]?f.mode:'food',addr:String(f.addr||'').slice(0,200),lat:+f.lat,lng:+f.lng});
 const okLL=x=>x&&isFinite(x.lat)&&isFinite(x.lng);
@@ -343,7 +361,8 @@ function importHash(initial){
 window.addEventListener('hashchange',()=>{if(location.hash.length>3)importHash(false)});
 async function shareLink(kind){
   const url=inviteLink(),t=S.title||'our hangout';
-  const text=kind==='back'?`I joined the crew! Here's the updated SplitHang group:`:kind==='votes'?`I voted! See the picks and add your vote:`:`Where should we meet up? Add where you're coming from:`;
+  const me=(S.people.find(p=>p.id===myId())||{}).name,what=S.title?`“${S.title}”`:'a hangout';
+  const text=kind==='back'?`I joined the crew for ${what}! Here's the updated group:`:kind==='votes'?`I voted on ${what}! See the picks and add yours:`:`${me?me+' invited you to':'You’re invited to'} ${what} on SplitHang. Add where you’re coming from and it finds the fair middle for everyone 👇`;
   if(navigator.share){try{await navigator.share({title:'SplitHang',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   openShare(text+' '+url);
 }
@@ -438,14 +457,14 @@ const RING=2414; // metres: 1.5 miles, so the circle is 3 miles across
 async function findPlaces(mid,mode){
   const spread=Math.max(...S.people.map(p=>km(mid,[p.lat,p.lng])));
   const cap=Math.max(2000,spread*1000);           // never search outside the ring
-  let R=Math.min(cap,RING),out=[];  // start with a 3-mile-wide circle, widen only if it is too empty
+  let R=Math.round(Math.min(cap,RING)),out=[];  // start with a 3-mile-wide circle, widen only if it is too empty
   const inRing=r=>r.d*1000<=cap;
   try{
     for(let k=0;k<5;k++){
       const j=await overpass(`[out:json][timeout:20];(${query(mode,`(around:${R},${mid[0]},${mid[1]})`)});out center tags 700;`);
       out=j.elements.map(e=>{const t=e.tags||{},lat=e.lat??e.center?.lat,lng=e.lon??e.center?.lon;return{id:e.type+e.id,name:t.name,lat,lng,t,kind:kindOf(t,mode),d:km(mid,[lat,lng]),times:null}}).filter(r=>isFinite(r.lat)&&inRing(r));
       const kinds=new Set(out.map(r=>r.kind)).size;
-      if(out.length>=12&&(mode!=='activities'||kinds>=4)||R>=cap)break;R=Math.min(cap,R*2);
+      if(out.length>=12&&(mode!=='activities'||kinds>=4)||R>=cap)break;R=Math.round(Math.min(cap,R*2));
     }
     S.R=R;S.src='OpenStreetMap (Overpass)';
     {const area=Math.PI*(R/1000)**2,dens=out.length/area/({food:1,drinks:.6,activities:.8}[mode]||1);S.urban=Math.min(1,Math.max(0,(Math.log10(Math.max(dens,1e-3))-Math.log10(.5))/(Math.log10(20)-Math.log10(.5))))}
@@ -571,8 +590,31 @@ $('oopsa').onclick=()=>{$('oops').classList.remove('on');if(exitDemo())return;S.
 $('oopsb').onclick=()=>{const k=$('oops').dataset.kind;$('oops').classList.remove('on');if(k==='fail')findSpot()};
 $('oops').onclick=e=>{if(e.target.id==='oops')$('oops').classList.remove('on')};
 
+/* ---------- saved crews ("Plan again") ---------- */
+const crews=()=>(store.get('crews',[])||[]).filter(c=>c&&Array.isArray(c.people)&&c.people.length);
+function saveCrew(){if(store.get('demo',false)||S.people.length<2)return;
+  const c={gid:S.gid,title:S.title||'',mode:S.mode,at:S.at||'',people:S.people.map(({id,name,addr,lat,lng})=>({id,name,addr,lat,lng})),me:myId()||null,ts:Date.now()};
+  store.set('crews',[c].concat(crews().filter(x=>x.gid!==S.gid)).slice(0,8))}
+function crewName(c){const n=c.people.map(p=>p.name);return c.title||(n.length<=3?n.join(', '):`${n.slice(0,2).join(', ')} +${n.length-2}`)}
+function ago(t){const m=(Date.now()-t)/6e4;return m<60?'just now':m<1440?Math.round(m/60)+'h ago':m<2880?'yesterday':m<43200?Math.round(m/1440)+' days ago':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function clearMap(){S.run++;S.places=[];S.sel=null;S.mid=null;S.ring=null;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers()}
+function planAgain(gid){const c=crews().find(x=>x.gid===gid);if(!c)return;store.set('demo',false);store.set('seen',true);clearMap();
+  S.gid=c.gid;S.title=c.title;S.mode=MODES[c.mode]?c.mode:'food';S.at=c.at||'';S.votes={};S.cat='all';S.people=c.people.map(p=>({...p}));if(c.me&&!myId())setMe(c.me);
+  recolor();save();drawPeople();setView('people');fitPts()}
+function newCrew(){if(S.people.length>=2)saveCrew();store.set('demo',false);store.set('seen',true);clearMap();S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();recolor();save();drawPeople();setView('people')}
+function forgetCrew(gid){store.set('crews',crews().filter(x=>x.gid!==gid));render()}
+/* ---------- install as an app ---------- */
+let installEvt=null;const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(S.view==='welcome')render()});
+addEventListener('appinstalled',()=>{installEvt=null;toast('SplitHang is on your home screen 🎉');render()});
+const canInstall=()=>!isStandalone()&&(!!installEvt||isIOS());
+async function doInstall(){if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render();return}
+  $('iosins').classList.add('on')}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 async function findSpot(){
   if(S.people.length<2){toast('Add at least two people first');return}
+  saveCrew();
   const apart=maxPair();if(apart>4000){drawPeople();fitPts();showOops('far',apart);return}
   if(apart>700)setTimeout(()=>toast('Heads up: that’s a road trip!'),300);
   const run=++S.run;
@@ -723,7 +765,7 @@ function toggleVote(r){
   const me=myId();if(!me){toast('Add yourself to the group first, then vote');return}
   const v=S.votes[r.id]||(S.votes[r.id]={id:r.id,name:r.name,kind:r.kind,mode:r.mode||S.mode,lat:r.lat,lng:r.lng,by:[]});
   const i=v.by.indexOf(me);if(i>=0)v.by.splice(i,1);else v.by.push(me);if(!v.by.length)delete S.votes[r.id];
-  save();render();toast(i>=0?'Vote removed':'Voted! Send your votes to the group when you\u2019re done.');
+  save();render();toast(i>=0?'Vote removed':'Voted! Send the plan to the group below.');
 }
 async function openVoted(id){
   const v=S.votes[id];if(!v)return;if(S.people.length<2){toast('Add at least 2 people first');return}
@@ -747,13 +789,21 @@ function render(){
     b.innerHTML=`${'<svg class="wm" aria-label="SplitHang" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 232"><path transform="translate(25.0 122.1)" d="M39.90234375 1.2890625Q29.4140625 1.2890625 21.650390625 -1.93359375Q13.88671875 -5.15625 9.55078125 -11.484375Q5.21484375 -17.8125 4.98046875 -27.0703125H22.3828125Q22.734375 -22.67578125 25.01953125 -19.716796875Q27.3046875 -16.7578125 31.11328125 -15.29296875Q34.921875 -13.828125 39.7265625 -13.828125Q44.53125 -13.828125 48.076171875 -15.205078125Q51.62109375 -16.58203125 53.61328125 -19.1015625Q55.60546875 -21.62109375 55.60546875 -24.9609375Q55.60546875 -27.94921875 53.818359375 -29.970703125Q52.03125 -31.9921875 48.69140625 -33.45703125Q45.3515625 -34.921875 40.546875 -36.03515625L30.9375 -38.4375Q19.86328125 -41.1328125 13.59375 -46.904296875Q7.32421875 -52.67578125 7.32421875 -62.16796875Q7.32421875 -70.078125 11.572265625 -75.99609375Q15.8203125 -81.9140625 23.232421875 -85.1953125Q30.64453125 -88.4765625 40.13671875 -88.4765625Q49.8046875 -88.4765625 57.01171875 -85.166015625Q64.21875 -81.85546875 68.26171875 -75.966796875Q72.3046875 -70.078125 72.421875 -62.40234375H55.13671875Q54.66796875 -67.67578125 50.654296875 -70.546875Q46.640625 -73.41796875 39.9609375 -73.41796875Q35.44921875 -73.41796875 32.2265625 -72.12890625Q29.00390625 -70.83984375 27.333984375 -68.5546875Q25.6640625 -66.26953125 25.6640625 -63.33984375Q25.6640625 -60.1171875 27.59765625 -57.978515625Q29.53125 -55.83984375 32.75390625 -54.521484375Q35.9765625 -53.203125 39.609375 -52.32421875L47.51953125 -50.390625Q53.02734375 -49.16015625 57.7734375 -47.05078125Q62.51953125 -44.94140625 66.09375 -41.865234375Q69.66796875 -38.7890625 71.630859375 -34.5703125Q73.59375 -30.3515625 73.59375 -24.84375Q73.59375 -16.93359375 69.609375 -11.044921875Q65.625 -5.15625 58.06640625 -1.93359375Q50.5078125 1.2890625 39.90234375 1.2890625ZM83.07421875 24.4921875V-65.5078125H100.359375V-54.4921875H101.1796875Q102.41015625 -57.0703125 104.666015625 -59.82421875Q106.921875 -62.578125 110.61328125 -64.453125Q114.3046875 -66.328125 119.87109375 -66.328125Q127.13671875 -66.328125 133.171875 -62.578125Q139.20703125 -58.828125 142.810546875 -51.328125Q146.4140625 -43.828125 146.4140625 -32.63671875Q146.4140625 -21.73828125 142.8984375 -14.208984375Q139.3828125 -6.6796875 133.34765625 -2.783203125Q127.3125 1.11328125 119.75390625 1.11328125Q114.421875 1.11328125 110.73046875 -0.703125Q107.0390625 -2.51953125 104.724609375 -5.185546875Q102.41015625 -7.8515625 101.1796875 -10.48828125H100.65234375V24.4921875ZM114.36328125 -13.0078125Q118.93359375 -13.0078125 122.068359375 -15.52734375Q125.203125 -18.046875 126.814453125 -22.5Q128.42578125 -26.953125 128.42578125 -32.6953125Q128.42578125 -38.4375 126.814453125 -42.83203125Q125.203125 -47.2265625 122.09765625 -49.74609375Q118.9921875 -52.265625 114.36328125 -52.265625Q109.8515625 -52.265625 106.6875 -49.833984375Q103.5234375 -47.40234375 101.8828125 -43.037109375Q100.2421875 -38.671875 100.2421875 -32.6953125Q100.2421875 -26.77734375 101.912109375 -22.353515625Q103.58203125 -17.9296875 106.74609375 -15.46875Q109.91015625 -13.0078125 114.36328125 -13.0078125ZM173.296875 -87.3046875V0.0H155.71875V-87.3046875ZM185.23828125 0.0V-65.5078125H202.81640625V0.0ZM194.02734375 -74.0625Q190.04296875 -74.0625 187.23046875 -76.69921875Q184.41796875 -79.3359375 184.41796875 -83.0859375Q184.41796875 -86.8359375 187.23046875 -89.47265625Q190.04296875 -92.109375 194.02734375 -92.109375Q198.01171875 -92.109375 200.853515625 -89.501953125Q203.6953125 -86.89453125 203.6953125 -83.0859375Q203.6953125 -79.3359375 200.853515625 -76.69921875Q198.01171875 -74.0625 194.02734375 -74.0625ZM247.27734375 -65.5078125V-52.08984375H208.4296875V-65.5078125ZM217.453125 -81.09375H235.03125V-19.16015625Q235.03125 -16.0546875 236.408203125 -14.560546875Q237.78515625 -13.06640625 241.0078125 -13.06640625Q242.00390625 -13.06640625 243.8203125 -13.330078125Q245.63671875 -13.59375 246.57421875 -13.828125L249.09375 -0.64453125Q246.1640625 0.234375 243.263671875 0.5859375Q240.36328125 0.9375 237.7265625 0.9375Q227.8828125 0.9375 222.66796875 -3.8671875Q217.453125 -8.671875 217.453125 -17.63671875Z" style="fill:currentColor"/><path transform="translate(296.2 122.1)" d="M7.91015625 0.0V-87.3046875H25.78125V-52.03125H63.80859375V-87.3046875H81.73828125V0.0H63.80859375V-37.20703125H25.78125V0.0ZM112.4296875 1.2890625Q106.21875 1.2890625 101.267578125 -0.908203125Q96.31640625 -3.10546875 93.474609375 -7.470703125Q90.6328125 -11.8359375 90.6328125 -18.33984375Q90.6328125 -23.7890625 92.654296875 -27.48046875Q94.67578125 -31.171875 98.162109375 -33.3984375Q101.6484375 -35.625 106.072265625 -36.796875Q110.49609375 -37.96875 115.359375 -38.4375Q121.04296875 -39.0234375 124.529296875 -39.521484375Q128.015625 -40.01953125 129.626953125 -41.103515625Q131.23828125 -42.1875 131.23828125 -44.296875V-44.58984375Q131.23828125 -47.40234375 130.06640625 -49.3359375Q128.89453125 -51.26953125 126.580078125 -52.294921875Q124.265625 -53.3203125 120.984375 -53.3203125Q117.5859375 -53.3203125 115.06640625 -52.294921875Q112.546875 -51.26953125 110.96484375 -49.5703125Q109.3828125 -47.87109375 108.62109375 -45.76171875L92.5078125 -48.3984375Q94.20703125 -54.140625 98.1328125 -58.125Q102.05859375 -62.109375 107.888671875 -64.21875Q113.71875 -66.328125 121.04296875 -66.328125Q126.31640625 -66.328125 131.296875 -65.068359375Q136.27734375 -63.80859375 140.232421875 -61.171875Q144.1875 -58.53515625 146.501953125 -54.287109375Q148.81640625 -50.0390625 148.81640625 -44.12109375V0.0H132.17578125V-9.08203125H131.58984375Q130.0078125 -6.03515625 127.37109375 -3.720703125Q124.734375 -1.40625 121.013671875 -0.05859375Q117.29296875 1.2890625 112.4296875 1.2890625ZM117.41015625 -11.07421875Q121.5703125 -11.07421875 124.705078125 -12.71484375Q127.83984375 -14.35546875 129.59765625 -17.16796875Q131.35546875 -19.98046875 131.35546875 -23.4375V-30.52734375Q130.59375 -29.94140625 129.01171875 -29.47265625Q127.4296875 -29.00390625 125.49609375 -28.65234375Q123.5625 -28.30078125 121.6875 -28.0078125Q119.8125 -27.71484375 118.34765625 -27.5390625Q115.125 -27.0703125 112.6640625 -26.015625Q110.203125 -24.9609375 108.85546875 -23.232421875Q107.5078125 -21.50390625 107.5078125 -18.80859375Q107.5078125 -16.2890625 108.796875 -14.560546875Q110.0859375 -12.83203125 112.3125 -11.953125Q114.5390625 -11.07421875 117.41015625 -11.07421875ZM178.39453125 -37.91015625V0.0H160.81640625V-65.5078125H177.3984375L177.69140625 -49.16015625H176.63671875Q179.21484375 -57.36328125 184.458984375 -61.845703125Q189.703125 -66.328125 198.0234375 -66.328125Q204.8203125 -66.328125 209.888671875 -63.369140625Q214.95703125 -60.41015625 217.740234375 -54.873046875Q220.5234375 -49.3359375 220.5234375 -41.66015625V0.0H202.9453125V-38.61328125Q202.9453125 -44.70703125 199.810546875 -48.1640625Q196.67578125 -51.62109375 191.109375 -51.62109375Q187.41796875 -51.62109375 184.517578125 -50.009765625Q181.6171875 -48.3984375 180.005859375 -45.3515625Q178.39453125 -42.3046875 178.39453125 -37.91015625ZM261.64453125 25.8984375Q253.44140625 25.8984375 247.34765625 23.818359375Q241.25390625 21.73828125 237.4453125 18.10546875Q233.63671875 14.47265625 232.171875 9.84375L247.2890625 5.625Q248.109375 7.44140625 249.837890625 9.169921875Q251.56640625 10.8984375 254.4375 12.01171875Q257.30859375 13.125 261.52734375 13.125Q268.265625 13.125 272.103515625 10.048828125Q275.94140625 6.97265625 275.94140625 0.46875V-11.6015625H274.59375Q273.421875 -8.96484375 271.1953125 -6.50390625Q268.96875 -4.04296875 265.365234375 -2.490234375Q261.76171875 -0.9375 256.4296875 -0.9375Q249.046875 -0.9375 243.01171875 -4.39453125Q236.9765625 -7.8515625 233.373046875 -14.94140625Q229.76953125 -22.03125 229.76953125 -32.87109375Q229.76953125 -43.9453125 233.431640625 -51.38671875Q237.09375 -58.828125 243.158203125 -62.578125Q249.22265625 -66.328125 256.48828125 -66.328125Q261.99609375 -66.328125 265.74609375 -64.482421875Q269.49609375 -62.63671875 271.810546875 -59.853515625Q274.125 -57.0703125 275.296875 -54.4921875H276.05859375V-65.5078125H293.34375V-0.52734375Q293.34375 8.3203125 289.271484375 14.1796875Q285.19921875 20.0390625 278.05078125 22.96875Q270.90234375 25.8984375 261.64453125 25.8984375ZM261.9375 -14.296875Q266.44921875 -14.296875 269.583984375 -16.5234375Q272.71875 -18.75 274.359375 -22.939453125Q276.0 -27.12890625 276.0 -32.98828125Q276.0 -38.7890625 274.359375 -43.125Q272.71875 -47.4609375 269.583984375 -49.86328125Q266.44921875 -52.265625 261.9375 -52.265625Q257.30859375 -52.265625 254.173828125 -49.775390625Q251.0390625 -47.28515625 249.427734375 -42.94921875Q247.81640625 -38.61328125 247.81640625 -32.98828125Q247.81640625 -27.24609375 249.427734375 -23.056640625Q251.0390625 -18.8671875 254.203125 -16.58203125Q257.3671875 -14.296875 261.9375 -14.296875Z" style="fill:currentColor"/><path class="lb" d="M42.0 190.0H289.1" stroke="#0A84FF" stroke-width="14"/><path class="lp" d="M289.1 190.0H577.5" stroke="#FF375F" stroke-width="14"/><circle cx="42.0" cy="190.0" r="12" style="fill:var(--card)" stroke="#0A84FF" stroke-width="6"/><circle cx="577.5" cy="190.0" r="12" style="fill:var(--card)" stroke="#FF375F" stroke-width="6"/><rect class="blip" x="266.3" y="178.0" width="45.6" height="24" rx="12" style="fill:var(--card);stroke:currentColor" stroke-width="6"/></svg>'}
     <h1 class="title" style="text-align:center">Meet in the middle.</h1><p class="sub" style="text-align:center">The fairest spot for your whole crew to eat, drink or hang out.</p>
     <p style="text-align:center;margin:-4px 0 16px"><span class="free">Free forever · No sign-up</span></p>
-    <div class="list steps" style="--inset:58px">
+    </div>
+    ${crews().length?'':`<div class="list steps" style="--inset:58px">
       <div class="cell"><span class="ico" style="background:var(--accent)">${icon('people')}</span><span class="txt"><b>Add your crew</b><small style="white-space:normal">Type everyone in, or send one link and let friends add themselves.</small></span></div>
       <div class="cell"><span class="ico" style="background:var(--pink)">${icon('route')}</span><span class="txt"><b>Find the fair middle</b><small style="white-space:normal">Real drive times from everyone, so no one gets stuck with the long trip.</small></span></div>
-      <div class="cell"><span class="ico" style="background:var(--green)">${icon('check')}</span><span class="txt"><b>Vote and go</b><small style="white-space:normal">Vote on the best spot, then everyone gets their leave-by time.</small></span></div>
-    </div>
-    <button class="btn" id="start" type="button">Get started</button>
+      <div class="cell"><span class="ico" style="background:var(--green)">${icon('check')}</span><span class="txt"><b>Vote and go</b><small style="white-space:normal">Vote on the best spot, then everyone gets their leave-by time.</small></span></div>`}
+    ${crews().length?`<h2 class="sect">Your crews</h2><div class="list crews">${crews().map(c=>`<div class="cell crew"><button class="cbtn" data-crew="${esc(c.gid)}" type="button"><span class="ico" style="background:var(--accent)">${icon('people')}</span><span class="txt"><b>${esc(crewName(c))}</b><small>${c.people.length} people · ${ago(c.ts)}</small></span><span class="go">Plan again</span></button><button class="cx" data-forget="${esc(c.gid)}" type="button" aria-label="Forget this crew">×</button></div>`).join('')}</div>`:''}
+    ${(()=>{const live=S.people.length&&!store.get('demo',false),saved=crews().some(c=>c.gid===S.gid);
+      return live&&!saved?`<button class="btn" id="start" type="button">Continue with your crew (${S.people.length})</button><button class="btn sec" id="newcrew" type="button">Start a new crew</button>`
+        :live&&saved?`<button class="btn" id="newcrew" type="button">Start a new crew</button>`:`<button class="btn" id="start" type="button">Get started</button>`})()}
     <button class="btn sec" id="wdemo" type="button">Try a demo city</button>
+    ${canInstall()?`<button class="btn sec" id="install" type="button">${icon('share')}Add SplitHang to your home screen</button>`:''}
+    ${crews().length?`<h2 class="sect">How it works</h2><div class="list steps" style="--inset:58px">
+      <div class="cell"><span class="ico" style="background:var(--accent)">${icon('people')}</span><span class="txt"><b>Add your crew</b><small style="white-space:normal">Type everyone in, or send one link and let friends add themselves.</small></span></div>
+      <div class="cell"><span class="ico" style="background:var(--pink)">${icon('route')}</span><span class="txt"><b>Find the fair middle</b><small style="white-space:normal">Real drive times from everyone, so no one gets stuck with the long trip.</small></span></div>
+      <div class="cell"><span class="ico" style="background:var(--green)">${icon('check')}</span><span class="txt"><b>Vote and go</b><small style="white-space:normal">Vote on the best spot, then everyone gets their leave-by time.</small></span></div>`:''}
     <p class="note">SplitHang is free forever. No account, no subscription. · <a href="privacy.html" style="color:var(--accent)">Privacy</a></p>`;
   }else if(S.view==='demos'){
     b.innerHTML=`<button class="navback" id="dback" type="button">${icon('back')}Back</button>
@@ -828,7 +878,8 @@ function render(){
     b.innerHTML=`<button class="navback" id="back" type="button">${icon('back')}Results</button>
     <h1 class="title">${esc(r.name)}</h1><p class="meta">${esc(r.kind)}${addr?' · '+esc(addr):''}${t.opening_hours?'<br>'+esc(t.opening_hours):''}${safeWeb?`<br><a href="${esc(safeWeb)}" target="_blank" rel="noopener">Website</a>`:''}</p>
     <div class="actions a3"><button id="voteb" class="${myVote(r.id)?'voted':''}">${icon('check')}${myVote(r.id)?'Voted':'Vote'}${votesFor(r.id).length?` \u00b7 ${votesFor(r.id).length}`:''}</button><button id="favb" class="${fav?'on':''}">${icon('star')}${fav?'Favorited':'Favorite'}</button><button id="share">${icon('share')}Send</button></div>
-    <button class="btn sec" id="cardb" type="button" style="margin:0 0 12px">${icon('image')}Share result card</button>
+    ${myVote(r.id)?(()=>{const n=votesFor(r.id).length,all=S.people.length>1&&n>=S.people.length;return `<div class="plancta${all?' all':''}"><b>${all?'Everyone\u2019s in! It\u2019s a plan 🎉':'Nice pick! Let the group know.'}</b><small>${all?'Send the plan card so nobody forgets.':`${n} of ${S.people.length} voted. Send it so the rest can weigh in.`}</small>
+      <div class="pcb"><button class="btn" id="plansend" type="button">${icon('image')}Send the plan</button><button class="btn sec" id="votesend" type="button">${icon('share')}Votes link</button></div></div>`})():`<button class="btn sec" id="cardb" type="button" style="margin:0 0 12px">${icon('image')}Share result card</button>`}
     <div class="stat"><div><b>${fmt(p.mx)}</b><small>Longest</small></div><div><b>${fmt(p.mn)}</b><small>Shortest</small></div><div><b>${fmt(p.sp)}</b><small>Gap</small></div></div>
     <p class="hdr">Everyone’s drive</p>
     <div class="list" style="--inset:14px;margin-bottom:10px"><div class="cell"><span class="lbl2">Meeting at</span><input class="in" type="time" id="at" value="${esc(S.at)}" aria-label="Meeting time"></div></div>
@@ -857,13 +908,14 @@ function bind(){
   on('dback',()=>setView(S.people.length?'people':'welcome'));
   b.querySelectorAll('[data-demo]').forEach(x=>x.onclick=()=>loadDemo(x.dataset.demo));
   on('demo',()=>{store.set('seen',true);store.set('demo',true);S.votes={};S.people=[['Maya','Brooklyn Museum, Brooklyn, NY',40.6712,-73.9636],['Leo','Hoboken Terminal, Hoboken, NJ',40.7351,-74.0279],['Priya','Flushing Meadows Park, Queens, NY',40.7400,-73.8407],['Sam','Getty Square, Yonkers, NY',40.9343,-73.8987]].map(([name,addr,lat,lng])=>({id:rid(),name,addr,lat,lng}));S.gid=rid();S.title='Friday dinner';setMe(S.people[0].id);recolor();save();drawPeople();fitPts();render()});
-  on('cardb',openCard);
+  on('cardb',openCard);on('plansend',openCard);on('votesend',()=>shareLink('votes'));
   on('favb',()=>toggleFav(S.sel));on('voteb',()=>toggleVote(S.sel));
   b.querySelectorAll('[data-vopen]').forEach(x=>x.onclick=()=>openVoted(x.dataset.vopen));
   b.querySelectorAll('[data-units]').forEach(x=>x.onclick=()=>{S.units=x.dataset.units;save();render()});
   on('sendvotes_p',()=>shareLink('votes'));on('sendvotes_r',()=>shareLink('votes'));
   on('start',()=>{store.set('seen',true);if(store.get('demo',false)){store.set('demo',false);S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();S.places=[];S.sel=null;S.mid=null;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();recolor();save();drawPeople()}setView('people')});
-  on('wdemo',()=>setView('demos'));
+  on('wdemo',()=>setView('demos'));on('newcrew',newCrew);on('install',doInstall);
+  b.querySelectorAll('[data-crew]').forEach(x=>x.onclick=()=>planAgain(x.dataset.crew));b.querySelectorAll('[data-forget]').forEach(x=>x.onclick=()=>forgetCrew(x.dataset.forget));
   const at=$('at');if(at)at.onchange=()=>{S.at=at.value;save();if(S.view==='detail')render()};
   on('share',()=>{const r=S.sel,ad=atDate();const lv=ad&&r.times?'\nLeave by: '+S.people.map((q,i)=>r.times[i]==null?'':`${q.name} ${clock(new Date(ad-r.times[i]*1000))}`).filter(Boolean).join(', '):'';
     const text=`Let’s meet at ${r.name}${ad?' at '+clock(ad):''}! https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}${lv}`;
