@@ -434,17 +434,18 @@ function modeOfOsm(k,v){if(k==='amenity'&&/^(restaurant|fast_food|food_court)$/.
 const TYPE={N:'node',W:'way',R:'relation'};
 const PHOTON_TAGS={food:[['restaurant','amenity:restaurant']],drinks:[['bar','amenity:bar'],['pub','amenity:pub'],['cafe','amenity:cafe']],
   activities:[['cinema','amenity:cinema'],['escape room','leisure:escape_game'],['bowling','leisure:bowling_alley'],['museum','tourism:museum'],['park','leisure:park'],['arcade','leisure:amusement_arcade'],['mini golf','leisure:miniature_golf'],['zoo','tourism:zoo'],['theatre','amenity:theatre'],['attraction','tourism:attraction']]};
+const RING=805; // metres: half a mile, so the circle is 1 mile across
 async function findPlaces(mid,mode){
   const spread=Math.max(...S.people.map(p=>km(mid,[p.lat,p.lng])));
   const cap=Math.max(2000,spread*1000);           // never search outside the ring
-  let R=Math.round(Math.min(cap,Math.min(6000,Math.max(1500,spread*1000*.08)))),out=[];
+  let R=Math.min(cap,RING),out=[];  // start with a 1-mile-wide circle, widen only if it's too empty
   const inRing=r=>r.d*1000<=cap;
   try{
-    for(let k=0;k<3;k++){
+    for(let k=0;k<5;k++){
       const j=await overpass(`[out:json][timeout:20];(${query(mode,`(around:${R},${mid[0]},${mid[1]})`)});out center tags 700;`);
       out=j.elements.map(e=>{const t=e.tags||{},lat=e.lat??e.center?.lat,lng=e.lon??e.center?.lon;return{id:e.type+e.id,name:t.name,lat,lng,t,kind:kindOf(t,mode),d:km(mid,[lat,lng]),times:null}}).filter(r=>isFinite(r.lat)&&inRing(r));
       const kinds=new Set(out.map(r=>r.kind)).size;
-      if(out.length>=12&&(mode!=='activities'||kinds>=4)||R>=cap)break;R=Math.min(cap,R*3);
+      if(out.length>=12&&(mode!=='activities'||kinds>=4)||R>=cap)break;R=Math.min(cap,R*2);
     }
     S.R=R;S.src='OpenStreetMap (Overpass)';
     {const area=Math.PI*(R/1000)**2,dens=out.length/area/({food:1,drinks:.6,activities:.8}[mode]||1);S.urban=Math.min(1,Math.max(0,(Math.log10(Math.max(dens,1e-3))-Math.log10(.5))/(Math.log10(20)-Math.log10(.5))))}
@@ -458,7 +459,8 @@ async function findPlaces(mid,mode){
       out.push({id,name:p.name,lat,lng,t,kind:mode==='food'?'Other':kindOf(t,mode)!=='Other'?kindOf(t,mode):nice(p.osm_value||'Other'),d:km(mid,[lat,lng]),times:null})}));
     out=out.filter(inRing);
     if(!out.length)throw new Error('none');
-    S.R=cap;S.src='OpenStreetMap (Photon backup)';S.urban=.5;
+    let rr=cap;for(const r of [RING,RING*2,RING*4,RING*8]){if(r<cap&&out.filter(x=>x.d*1000<=r).length>=12){rr=r;break}}out=out.filter(x=>x.d*1000<=rr);
+    S.R=rr;S.src='OpenStreetMap (Photon backup)';S.urban=.5;
   }
   S.favs.filter(f=>f.mode===mode).forEach(f=>{if(out.some(r=>r.id===f.id))return;const d=km(mid,[f.lat,f.lng]);if(d*1000<=cap)out.push({id:f.id,name:f.name,lat:f.lat,lng:f.lng,t:{},kind:f.kind||'Other',d,times:null,addr:f.addr})});
   return out.sort((a,b)=>a.d-b.d);
@@ -565,7 +567,7 @@ function showOops(kind,extra){
   $('oopsp').textContent=msg;$('oopsb').textContent=kind==='fail'?'Try again':'Close';$('oops').dataset.kind=kind;$('oops').classList.add('on');
   if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
 }
-$('oopsa').onclick=()=>{$('oops').classList.remove('on');S.run++;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();setView('people');drawPeople();fitPts()};
+$('oopsa').onclick=()=>{$('oops').classList.remove('on');if(exitDemo())return;S.run++;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();setView('people');drawPeople();fitPts()};
 $('oopsb').onclick=()=>{const k=$('oops').dataset.kind;$('oops').classList.remove('on');if(k==='fail')findSpot()};
 $('oops').onclick=e=>{if(e.target.id==='oops')$('oops').classList.remove('on')};
 
@@ -586,8 +588,7 @@ async function findSpot(){
   if(groups){S.phase='Flowing toward the middle…';render();await flood(groups,fxL,5200)}
   else S.people.forEach(p=>arc([p.lat,p.lng],mid,p.c));
   if(run!==S.run)return;
-  const far=Math.max(...S.people.map(p=>km(mid,[p.lat,p.lng])));
-  L.circle(mid,{radius:far*1000,color:dark?'#ff375f':'#ff2d55',weight:1.5,dashArray:'3 7',fillOpacity:.03,interactive:false}).addTo(fxL);
+  const ring=S.ring=L.circle(mid,{radius:RING,color:dark?'#ff375f':'#ff2d55',weight:1.5,dashArray:'3 7',fillOpacity:.03,interactive:false}).addTo(fxL);
   L.marker(mid,{icon:midIcon(),zIndexOffset:1000,interactive:false}).addTo(fxL).bindTooltip(`Middle · ${mid[0].toFixed(4)}, ${mid[1].toFixed(4)}`,{permanent:true,direction:'top',offset:[0,-24],className:'lbl midl'});
   if(navigator.vibrate)try{navigator.vibrate([12,40,12])}catch(e){}
   S.phase='Finding '+MODES[S.mode].noun+' and drive times…';render();
@@ -595,6 +596,8 @@ async function findSpot(){
   S.phase='';S.loading=false;
   if(!pl){blocked();S.err='Couldn’t reach the places finder. Check your connection and try again.';render();showOops('fail');return}
   if(pl.length&&pl.filter(r=>r.times).every(r=>r.times.some(x=>x==null))){S.places=pl;render();showOops('noroad');return}
+  // if we had to look wider than a mile to find enough spots, grow the circle to match
+  if(S.R>RING){const r0=RING,r1=S.R,t0=performance.now(),d=RM?0:700;const step=t=>{const k=d?Math.min(1,(t-t0)/d):1;ring.setRadius(r0+(r1-r0)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   S.places=pl;render();fitPts(sorted().slice(0,12).map(r=>[r.lat,r.lng]).concat([mid]));
 }
 async function switchMode(m){
@@ -602,6 +605,7 @@ async function switchMode(m){
   if(!S.mid){render();return}
   const run=++S.run;Object.assign(S,{places:[],cat:'all',sel:null,loading:true,err:'',phase:'Finding '+MODES[m].noun+'…'});placeL.clearLayers();routeL.clearLayers();render();
   const pl=await findPlaces(S.mid,m).then(async p=>{await ensureTimes(p);return p}).catch(()=>null);if(run!==S.run)return;
+  if(S.ring)try{S.ring.setRadius(Math.max(RING,S.R||RING))}catch(e){}
   S.loading=false;S.phase='';if(!pl){S.err='Couldn’t reach the places finder. Try again.';render();return}
   S.places=pl;render();fitPts(sorted().slice(0,12).map(r=>[r.lat,r.lng]).concat([S.mid]));
 }
@@ -656,6 +660,9 @@ function mathPick(r){
 }
 
 const DEMOS=[{"id":"syd","city":"Sydney","title":"Coffee catch-up","mode":"drinks","at":"10:00","p":[["Mia","Newtown",-33.897,151.179],["Jack","Paddington",-33.8839,151.2259]]},{"id":"la","city":"Los Angeles","title":"Taco Tuesday","mode":"food","at":"19:00","p":[["Diego","Beverly Grove",34.0767,-118.3843],["Kayla","West Adams",34.0326,-118.3421],["Marcus","East Hollywood",34.0903,-118.3092]]},{"id":"nyc","city":"New York","title":"Friday dinner","mode":"food","at":"19:30","p":[["Maya","Upper West Side",40.787,-73.9754],["Leo","Astoria",40.7644,-73.9235],["Priya","DUMBO",40.7033,-73.9882],["Sam","Chelsea",40.7465,-74.0014]]},{"id":"par","city":"Paris","title":"Apéro","mode":"drinks","at":"18:30","p":[["Camille","Montmartre",48.8865,2.3451],["Hugo","Montparnasse",48.8437,2.3238],["Léa","Bercy",48.8401,2.3808],["Mathis","Batignolles",48.8894,2.3131],["Inès","Belleville",48.8747,2.3873]]},{"id":"chi","city":"Chicago","title":"Bowling night","mode":"activities","at":"20:00","p":[["Jordan","Lincoln Park",41.9226,-87.6505],["Aisha","Logan Square",41.9187,-87.695],["Tyler","Humboldt Park",41.8995,-87.705],["Grace","Little Italy",41.8606,-87.6614],["Malik","South Loop",41.8615,-87.6303],["Nora","DePaul",41.9268,-87.6561]]},{"id":"ldn","city":"London","title":"Pub night","mode":"drinks","at":"19:00","p":[["Olivia","Chalk Farm",51.5466,-0.1502],["Harry","Holloway",51.5446,-0.0974],["Amara","Shoreditch",51.5296,-0.0701],["George","Kennington",51.4854,-0.1043],["Isla","South Lambeth",51.4776,-0.1239],["Ravi","Marylebone",51.5252,-0.1651],["Freya","Bermondsey",51.4995,-0.0691],["Theo","Marble Arch",51.5126,-0.1579]]},{"id":"ber","city":"Berlin","title":"Museum Sunday","mode":"activities","at":"14:00","p":[["Lena","Weißensee",52.5506,13.4364],["Jonas","Kreuzberg",52.486,13.4069],["Emma","Friedrichshain",52.515,13.473],["Felix","Charlottenburg",52.5141,13.328],["Mila","Mitte",52.5341,13.3786],["Paul","Neukölln",52.4862,13.4289],["Hannah","Moabit",52.5258,13.3571],["Luca","Alt-Treptow",52.493,13.46],["Sophie","Gesundbrunnen",52.5426,13.3902],["Ben","Schöneberg",52.4907,13.3635]]},{"id":"tyo","city":"Tokyo","title":"Karaoke night","mode":"activities","at":"20:00","p":[["Yui","Daikanyama",35.6497,139.7009],["Haruto","Ikebukuro",35.7312,139.7108],["Sakura","Nakano",35.7044,139.6709],["Ren","Hongo",35.7067,139.7546],["Aoi","Mejiro",35.726,139.707],["Sota","Shimokitazawa",35.6648,139.6731],["Hina","Roppongi",35.664,139.7299],["Yuto","Shimbashi",35.6676,139.7557],["Mei","Kasuga",35.7056,139.7567],["Kaito","Higashi-Nakano",35.7012,139.6658],["Rin","Shibuya",35.6562,139.7093],["Daiki","Ochiai",35.7141,139.6859]]}];
+// leaving a demo wipes it completely and goes back to the splash page
+function exitDemo(){if(!store.get('demo',false))return false;store.set('demo',false);S.run++;S.people=[];S.votes={};S.title='';S.at='';S.gid=rid();S.places=[];S.sel=null;S.mid=null;S.ring=null;
+  fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();recolor();save();drawPeople();setView('welcome');return true}
 function loadDemo(id){const d=DEMOS.find(x=>x.id===id);if(!d)return;store.set('seen',true);store.set('demo',true);S.gid=rid();S.title=d.title;S.mode=d.mode;S.at=d.at;S.votes={};S.cat='all';
   S.people=d.p.map(([name,area,lat,lng])=>({id:rid(),name,addr:area+', '+d.city,lat,lng}));setMe(S.people[0].id);recolor();save();drawPeople();setView('people');fitPts();setTimeout(findSpot,500)}
 /* ---------- result card ---------- */
@@ -802,7 +809,7 @@ function render(){
     const list=sorted().slice(0,30);if(!S.sel)drawPlaces(list);
     const md=S.mid?S.people.map(p=>km(S.mid,[p.lat,p.lng])):[];
     const lbl={fair:'Fairest',close:'Closest',quick:'Quickest'}[S.sort];
-    b.innerHTML=`<button class="navback" id="edit" type="button">${icon('back')}Group</button>
+    b.innerHTML=`<button class="navback" id="edit" type="button">${icon('back')}${store.get('demo',false)?'Exit demo':'Group'}</button>
     <h1 class="title">${S.midName?'Meet near '+esc(S.midName):'Your middle spot'}</h1><p class="sub">${md.length?`Everyone is within ${mi(Math.max(...md))} of the middle, as the crow flies.`:''}</p>
     ${leadCard('r')}
     ${modeSeg()}
@@ -843,7 +850,7 @@ function bind(){
   on('go',findSpot);on('retry',findSpot);
   on('inv',()=>shareLink('invite'));on('sendback',()=>shareLink('back'));on('seeplan',()=>setView('people'));on('skipjoin',()=>setView('people'));
   const tt=$('ttl');if(tt)tt.oninput=()=>{S.title=tt.value.trim().slice(0,40);save()};
-  on('edit',()=>{S.run++;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();setView('people');drawPeople();fitPts()});
+  on('edit',()=>{if(exitDemo())return;S.run++;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();setView('people');drawPeople();fitPts()});
   on('back',()=>{S.sel=null;routeL.clearLayers();setView('results');fitPts(sorted().slice(0,12).map(r=>[r.lat,r.lng]).concat(S.mid?[S.mid]:[]))});
   on('clear',()=>{S.people=[];S.gid=rid();S.title='';S.votes={};S.at='';save();drawPeople();render();toast('New group started')});
   on('demos',()=>setView('demos'));
@@ -892,7 +899,7 @@ function bindAdd(){
       ()=>toast('Location permission was denied'),{enableHighAccuracy:true,timeout:10000})};
 }
 $('grab').onclick=()=>$('sheet').classList.toggle('collapsed');
-document.querySelector('.brand').onclick=()=>{S.run++;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();setView('welcome')};
+document.querySelector('.brand').onclick=()=>{if(exitDemo())return;S.run++;fxL.clearLayers();placeL.clearLayers();routeL.clearLayers();setView('welcome')};
 $('invite').onclick=()=>S.people.length?shareLink('invite'):toast('Add yourself first, then invite friends');
 load();applyTheme();drawPeople();render();$('body').scrollTop=0;setTimeout(()=>fitPts(),300);
 }
