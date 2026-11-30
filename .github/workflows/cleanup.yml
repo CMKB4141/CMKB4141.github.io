@@ -1,0 +1,26 @@
+name: Delete expired lobbies
+# Runs once a day and permanently deletes SplitHang group lobbies that have been inactive for 7+ days.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete expired lobbies
+        env:
+          DB: https://splithang-8dd36-default-rtdb.firebaseio.com
+          SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          db, auth = os.environ['DB'], os.environ['SECRET']
+          now = int(time.time() * 1000)
+          url = f"{db}/exp.json?orderBy=%22e%22&endAt={now}&limitToFirst=1000&auth={auth}"
+          expired = json.load(urllib.request.urlopen(url)) or {}
+          for k in expired:
+              for path in (f"lobbies/{k}", f"exp/{k}"):
+                  urllib.request.urlopen(urllib.request.Request(f"{db}/{path}.json?auth={auth}", method="DELETE"))
+          print(f"Deleted {len(expired)} expired lobbies")
+          PY
